@@ -34,7 +34,7 @@ Always load a **tagged** URL. jsDelivr and the browser cache branch URLs, so a b
 | Helper | What it does |
 |---|---|
 | `hydraToaster.glide(target, rate)` | The CVI's Glide: follows `target` (number or function) at most `rate` units/s, a linear slew. `rate` can be a function too; 0 follows instantly. |
-| `hydraToaster.gate(mode, a, b)` | 0/1 per frame: `'strobe'` every `a` frames · `'burst'` `a` on, `b` off · `'shatter'` flips every `1/a` frames · `'beat'` on the frame `a.fft[b]` rises past `a`. Freeze: `src(oN).blend(live, gate('strobe', 8))`. |
+| `hydraToaster.gate(mode, a, b)` | 0/1 per frame: `'strobe'` every `a` frames · `'burst'` `a` on, `b` off · `'shatter'` flips every `1/a` frames · `'beat'` on the frame `a.fft[b]` rises past `a`. Freeze: `src(oN).blend(live, gate('strobe', 8)).out(oN)`. Put effects on `live`, not after `.blend()`: anything after it re-processes the held frame every frame, so it never freezes. |
 
 Both step once per frame, however many arguments use the same helper.
 
