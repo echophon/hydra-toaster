@@ -19,7 +19,7 @@
  *         invert  1 reverses the order (light first)
  *         steps   > 1 quantises the key into that many levels (16 = the Toaster's soft wipes)
  *       Any chain is a pattern: gradient().r() (bar wipe), shape() (iris), noise() (organic),
- *       voronoi(), osc(), src(s0) (a luma wipe from a picture), hydra-lzx's .hv / .polar.
+ *       voronoi(), osc(), src(s0) (a luma wipe from a picture), hydra-euro's .hv / .polar.
  *       Because only alpha changes, layer() mixes exactly; mask() would darken instead.
  *
  *   <a>.wipe(b, t, shape, soft, angle, rep, cx, cy, border, br, bg, bb)   combine

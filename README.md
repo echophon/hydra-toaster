@@ -2,7 +2,7 @@
 
 Effects from early video editing and effects systems, built for [Hydra](https://hydra.ojack.xyz) (hydra-synth 1.4.0) as **composable chain elements**. The systems include the NewTek Video Toaster, the Fairlight CVI, Grass Valley / Ampex / Quantel switchers and DVEs, and consumer video mixers. Every function is a native `src`, `coord`, `color`, `combine` or `combineCoord` that chains with Hydra's built-ins.
 
-Sibling of [hydra-scan](https://github.com/echophon/hydra-scan) (scan-processor, beam and phosphor instruments) and [hydra-lzx](https://github.com/echophon/hydra-lzx) (LZX modular video operators).
+Sibling of [hydra-scan](https://github.com/echophon/hydra-scan) (scan-processor, beam and phosphor instruments) and [hydra-euro](https://github.com/echophon/hydra-euro) (modular video-synthesis operators).
 
 ## Use
 
