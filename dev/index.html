@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hydra-toaster dev</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #ddd; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  canvas#hydra { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; background: rgba(0,0,0,.6); z-index: 2; }
+  #bar a { color: #ddd; text-decoration: none; padding: 3px 8px; border: 1px solid #444; border-radius: 4px; }
+  #bar a.on { background: #ddd; color: #000; }
+  #bar .sp { flex: 1; }
+  #bar button { background: none; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 3px 8px; font: inherit; cursor: pointer; }
+  #code { position: fixed; left: 8px; bottom: 8px; max-width: 46vw; max-height: 70vh; overflow: auto; margin: 0; padding: 8px 10px; background: rgba(0,0,0,.7); white-space: pre-wrap; z-index: 2; }
+  #code.hidden { display: none; }
+  #err { position: fixed; right: 8px; bottom: 8px; max-width: 46vw; color: #f66; background: rgba(0,0,0,.8); padding: 8px 10px; white-space: pre-wrap; z-index: 3; }
+  #err:empty { display: none; }
+</style>
+</head>
+<body>
+<canvas id="hydra"></canvas>
+<div id="bar"></div>
+<pre id="code" class="hidden"></pre>
+<div id="err"></div>
+
+<script src="https://unpkg.com/hydra-synth@1.4.0/dist/hydra-synth.js"></script>
+<script>
+  const showErr = (e) => { document.getElementById('err').textContent += (e && e.stack || e) + '\n' }
+  window.addEventListener('error', (e) => showErr(e.error || e.message))
+  window.addEventListener('unhandledrejection', (e) => showErr(e.reason))
+  // Hydra reports shader compile failures with console.warn and keeps running (black output)
+  const warn = console.warn.bind(console)
+  console.warn = (...args) => {
+    warn(...args)
+    if (args.some((a) => /shader could not compile/i.test(String(a)))) showErr(args.map((a) => (a && a.stack) || a).join(' '))
+  }
+
+  // Example list comes from the server (every examples/*.js), so new files show up on reload.
+  // Synchronous XHR keeps the rest of this script linear; it's a local dev page.
+  const listReq = new XMLHttpRequest()
+  listReq.open('GET', '/examples/', false)
+  listReq.send()
+  const EXAMPLES = JSON.parse(listReq.responseText)
+  const params = new URLSearchParams(location.search)
+  const current = EXAMPLES.includes(params.get('ex')) ? params.get('ex') : EXAMPLES[0]
+
+  // Nav bar: each example is a full reload so state never leaks between them.
+  const bar = document.getElementById('bar')
+  EXAMPLES.forEach((name, i) => {
+    const a = document.createElement('a')
+    a.href = '?ex=' + name
+    a.textContent = `${i + 1} ${name}`
+    if (name === current) a.className = 'on'
+    bar.appendChild(a)
+  })
+  bar.insertAdjacentHTML('beforeend', '<span class="sp"></span><span>←/→ switch · c code</span><button id="tc">code</button>')
+  const codeEl = document.getElementById('code')
+  const toggleCode = () => codeEl.classList.toggle('hidden')
+  document.getElementById('tc').onclick = toggleCode
+  document.addEventListener('keydown', (e) => {
+    const i = EXAMPLES.indexOf(current)
+    if (e.key === 'ArrowRight') location.search = '?ex=' + EXAMPLES[(i + 1) % EXAMPLES.length]
+    if (e.key === 'ArrowLeft') location.search = '?ex=' + EXAMPLES[(i - 1 + EXAMPLES.length) % EXAMPLES.length]
+    if (e.key === 'c') toggleCode()
+  })
+
+  // Editor-like environment
+  const canvas = document.getElementById('hydra')
+  // CSS pixels, like the Hydra editor (no devicePixelRatio scaling)
+  canvas.width = window.innerWidth
+  canvas.height = window.innerHeight
+  window.hydraSynth = new Hydra({ canvas, makeGlobal: true, detectAudio: false, width: canvas.width, height: canvas.height })
+  window.HYDRA_TOASTER_URL = '/hydra-toaster.js?v=' + Date.now()
+  window.loadScript = (url) => new Promise((resolve) => {
+    const s = document.createElement('script')
+    s.src = url
+    s.onload = () => resolve()
+    s.onerror = () => { showErr('loadScript failed: ' + url); resolve() }
+    document.head.appendChild(s)
+  })
+
+  ;(async () => {
+    const code = await (await fetch(`/examples/${current}.js`, { cache: 'no-store' })).text()
+    codeEl.textContent = code
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
+    await new AsyncFunction(code)()
+  })().catch(showErr)
+</script>
+</body>
+</html>
