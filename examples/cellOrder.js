@@ -2,7 +2,7 @@
 //   cellOrder(nx, ny, order, sub, seed)   order 0 random · 1 snake · 2 raster · 3 diagonal · 4 spiral
 //   o0 a snake wipe (SMPTE 301) · o1 a clockwise spiral inward (SMPTE 310)
 //   o2 a random block dissolve (the Toaster's blocks) · o3 the spiral pattern itself
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

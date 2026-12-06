@@ -3,7 +3,7 @@
 //   o1 t sweeping 0 → 1 → 0, hard edge: the bar travels, and the ends are exactly A and B
 //   o2 invert toggling every 2 s: the iris closes from the edges instead of opening
 //   o3 steps stepping 0 (smooth) → 2 → 4 → 8 → 16 (the Toaster's soft-wipe levels), soft 0.5
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

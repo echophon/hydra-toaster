@@ -2,7 +2,7 @@
 //   o0 rx: tilt toward / away (about the horizontal axis) · o1 ry: turn left / right
 //   o2 rz: spin in the screen plane, with x, y offsets circling · o3 dist sweeping 0.6 → 4 at ry 0.9:
 //      strong perspective → nearly flat
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const img = () => gradient(0).add(shape(4, 0.8, 0.01).invert().color(1, 1, 1, 0)).add(shape(3, 0.25, 0.01).color(0, 0, 1, 0))
 const bg = () => solid(0.08, 0.08, 0.12)

@@ -2,7 +2,7 @@
 //   o0 mirror: a box snake from both sides · o1 modulate: a torn, wobbling snake
 //   o2 the Fairlight Disintegrate: one random time per pixel (nx, ny = width, height)
 //   o3 repeat(2, 2) + colorama: four spirals as a picture, not a wipe
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

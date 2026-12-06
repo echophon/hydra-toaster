@@ -1,7 +1,7 @@
 // pageTurn × Hydra — o0 under is a live, modulated chain (the next "page" is moving)
 //   o1 two turns: o1 turns the page off o0's result, at a different angle and phase
 //   o2 the turn's result pixelated + posterized (an early-DVE look) · o3 the source picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 // the moving picture lives in o3 (shown bottom-right): sampler inputs read an output
 osc(20, 0.1, 1.2).add(shape(3, 0.3, 0.01).rotate(() => time * 0.3).color(1, 1, 1, 0), 0.6).out(o3)

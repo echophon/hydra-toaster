@@ -1,7 +1,7 @@
 // nam × Hydra — o0 a mixer-style superimpose: bright titles over a picture with no key
 //   o1 three sources: nam chained twice · o2 a "lighten" trail: the brighter of the faded last frame
 //   and a moving shape wins · o3 nam, then kaleid + colorama
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const P = () => noise(2, 0.1).color(0.2, 0.3, 0.6)
 const title = () => shape(4, 0.06, 0.005).scale(1, 6, 1).scrollY(() => 0.15 * Math.sin(time * 0.6)).color(1, 1, 0.9)

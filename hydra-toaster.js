@@ -52,6 +52,20 @@
  *   perspMatte(rx, ry, rz, dist, x, y, s, side)                  src
  *       White where the plane of .persp(same args) is visible: side 0 front face ·
  *       1 back face · 2 both. Flip to another source: layer a second picture keyed with side 1.
+ *   <chain>.cubeFace(face, rx, ry, rz, dist, x, y, s, depth)     coord
+ *   cubeMatte(face, rx, ry, rz, dist, x, y, s, depth)            src
+ *       The Toaster Cube: a box (screen-shaped faces, depth × width deep) rotated about its
+ *       centre. cubeFace maps a picture onto one face; cubeMatte is white where that face is
+ *       visible (face −1 = the whole silhouette). Faces 0 front · 1 right · 2 back · 3 left ·
+ *       4 top · 5 bottom. At rest face 0 fills the screen like .persp's identity.
+ *       Front-facing faces never overlap, so layer one chain per face in any order:
+ *           bg.layer(A.cubeFace(0, …P).mask(cubeMatte(0, …P))).layer(B.cubeFace(1, …P).mask(cubeMatte(1, …P)))
+ *       ry 0 → π/2 turns face 1 (right) to the front.
+ *   wrapSphere(tex, bg, radius, spin, tilt, light, cx, cy, rep)  src
+ *       A Mirage-style globe: the output tex wrapped once round a sphere (equirectangular),
+ *       over the chain bg. spin turns it about its vertical axis, tilt towards the viewer
+ *       (radians); light 0 flat → 1 fully shaded from the upper left; rep wraps it rep times
+ *       around. The picture's centre faces the viewer at spin 0.
  *   slats(tex, bg, t, n, dir, mode)                              src
  *       Segmented moves (Toaster/Videonics/Panasonic squeeze, push, split, blinds): the
  *       picture tex (o0–o3, s0–s3) moves off within n slats, revealing the chain bg.
@@ -79,6 +93,18 @@
  *         bw      1 replaces the colour (B&W button) · 0 adds the table's deviation from grey
  *                 to the original colour (Color button; the Toaster's exact rule is unknown)
  *
+ * ─── Parameter helpers (plain JS, for arguments: they return () => number) ──
+ *   hydraToaster.glide(target, rate)
+ *       The Fairlight CVI's Glide: follows target (a number or a function) at most rate
+ *       units per second (also a number or a function), a linear slew, so jumps become
+ *       constant-speed moves. rate 0 follows instantly.
+ *   hydraToaster.gate(mode, a, b)  → 0 or 1 per frame (frames, as the CVI counted fields)
+ *       'strobe' a = N         1 on every Nth frame (freeze: src(oN).blend(live, gate))
+ *       'burst'  a = on, b = off   1 for a frames, then 0 for b frames
+ *       'shatter' a = rate     flips 0 ↔ 1 every 1/rate frames (1 = every frame; for .matte invert)
+ *       'beat'   a = threshold, b = fft bin   1 on the frame the audio level rises past a
+ *       Both are safe to use in several places: their state steps once per frame.
+ *
  * ─── Coordinates ────────────────────────────────────────────────────────────
  *   <chain>.mirror(x, y, h, v)                                   coord
  *       The Fairlight CVI's mirror, with a movable axis (Hydra's kaleid is polar only).
@@ -90,13 +116,13 @@
  *       source's space; src(s0).scale(z).mirror() mirrors on screen.
  *
  * Load in the editor (served by jsDelivr from a tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraToaster.version` exists afterwards.
  */
 ;(() => {
   const NAME = 'hydra-toaster'
-  const VERSION = '0.2.0'
+  const VERSION = '0.3.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   const G = window
@@ -410,6 +436,141 @@
       return vec4(o, _c0.a);`,
   })
 
-  G.hydraToaster = { version: VERSION }
-  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .lumaLut, cellOrder perspMatte slats pageTurn mosaic`)
+  // ─── cubeFace / cubeMatte (Toaster Cube) ──────────────────────────────────
+  const CUBE_IN = [
+    { type: 'float', name: 'face', default: 0 },
+    { type: 'float', name: 'rx', default: 0 },
+    { type: 'float', name: 'ry', default: 0 },
+    { type: 'float', name: 'rz', default: 0 },
+    { type: 'float', name: 'dist', default: 2 },
+    { type: 'float', name: 'x', default: 0 },
+    { type: 'float', name: 'y', default: 0 },
+    { type: 'float', name: 's', default: 1 },
+    { type: 'float', name: 'depth', default: 1 },
+  ]
+  // Box W × H × D (W = aspect·s, H = s, D = depth·W) centred at (x·aspect, y, dist + D/2), so face 0
+  // sits on the screen plane at rest. For face i: outward normal n, picture-down axis v, right axis
+  // u = cross(n, v) (an upright, unmirrored picture seen from outside). The ray hits the face's plane
+  // at λ; the face is visible where the ray meets it from outside (dot(n, d) < 0) inside its rectangle.
+  const CUBE = `
+      float ar = resolution.x / resolution.y;
+      float f = max(dist, 0.05), Wd = ar * max(s, 1e-3), Hd = max(s, 1e-3), Dd = max(depth, 1e-3) * Wd;
+      vec3 d = vec3((_st - 0.5) * vec2(ar, 1.0), f);
+      float c1 = cos(rx), s1 = sin(rx), c2 = cos(ry), s2 = sin(ry), c3 = cos(rz), s3 = sin(rz);
+      mat3 R = mat3(c3 * c2, s3 * c2, -s2,
+                    c3 * s2 * s1 - s3 * c1, s3 * s2 * s1 + c3 * c1, c2 * s1,
+                    c3 * s2 * c1 + s3 * s1, s3 * s2 * c1 - c3 * s1, c2 * c1);
+      vec3 C = vec3(x * ar, y, f + 0.5 * Dd);
+      float cov = 0.0, hit = 0.0;
+      vec2 uv = vec2(-10.0);
+      for (int i = 0; i < 6; i++) {
+        float fi = float(i);
+        vec3 n = i == 0 ? vec3(0.0, 0.0, -1.0) : i == 1 ? vec3(1.0, 0.0, 0.0) : i == 2 ? vec3(0.0, 0.0, 1.0)
+               : i == 3 ? vec3(-1.0, 0.0, 0.0) : i == 4 ? vec3(0.0, -1.0, 0.0) : vec3(0.0, 1.0, 0.0);
+        vec3 v = i == 4 ? vec3(0.0, 0.0, -1.0) : i == 5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        vec3 u = cross(n, v);
+        float hn = i == 0 || i == 2 ? 0.5 * Dd : i == 1 || i == 3 ? 0.5 * Wd : 0.5 * Hd;
+        float eu = i == 1 || i == 3 ? Dd : Wd;
+        float ev = i == 4 || i == 5 ? Dd : Hd;
+        vec3 nw = R * n, uw = R * u, vw = R * v, P0 = C + nw * hn;
+        float den = dot(nw, d);
+        if (den < -1e-6) {
+          float lam = dot(nw, P0) / den;
+          vec3 h = lam * d - P0;
+          vec2 q = vec2(dot(uw, h) / eu, dot(vw, h) / ev);
+          if (lam > 0.0 && abs(q.x) <= 0.5 && abs(q.y) <= 0.5) {
+            cov = 1.0;
+            if (abs(fi - face) < 0.5) { hit = 1.0; uv = q + 0.5; }
+          }
+        }
+      }`
+  setFunction({
+    name: 'cubeFace',
+    type: 'coord',
+    inputs: CUBE_IN,
+    glsl: CUBE + `
+      return uv;`,
+  })
+  setFunction({
+    name: 'cubeMatte',
+    type: 'src',
+    inputs: CUBE_IN,
+    glsl: CUBE + `
+      float m = face < -0.5 ? cov : hit;
+      return vec4(vec3(m), 1.0);`,
+  })
+
+  // ─── wrapSphere (Mirage-style globe) ──────────────────────────────────────
+  setFunction({
+    name: 'wrapSphere',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'vec4', name: 'bg', default: 0 },
+      { type: 'float', name: 'radius', default: 0.4 },
+      { type: 'float', name: 'spin', default: 0 },
+      { type: 'float', name: 'tilt', default: 0 },
+      { type: 'float', name: 'light', default: 0.6 },
+      { type: 'float', name: 'cx', default: 0.5 },
+      { type: 'float', name: 'cy', default: 0.5 },
+      { type: 'float', name: 'rep', default: 1 },
+    ],
+    glsl: `
+      float ar = resolution.x / resolution.y, rad = max(radius, 1e-3);
+      vec2 d = (_st - vec2(cx, cy)) * vec2(ar, 1.0) / rad;
+      float rr = dot(d, d);
+      if (rr >= 1.0) return bg;
+      float edge = clamp((1.0 - sqrt(rr)) * resolution.y * rad / 1.5, 0.0, 1.0);   // anti-aliased rim
+      vec3 n = vec3(d, -sqrt(1.0 - rr));                 // the viewer looks along +z; y is down
+      float ct = cos(tilt), st = sin(tilt), cs = cos(spin), ss = sin(spin);
+      vec3 q = vec3(n.x, ct * n.y - st * n.z, st * n.y + ct * n.z);   // undo the tilt (about x)
+      q = vec3(cs * q.x + ss * q.z, q.y, -ss * q.x + cs * q.z);       // undo the spin (about y)
+      float u = fract(atan(q.x, -q.z) / 6.2831853 * max(floor(rep), 1.0) + 0.5);
+      float v = asin(clamp(q.y, -1.0, 1.0)) / 3.14159265 + 0.5;
+      vec3 L = normalize(vec3(-0.5, -0.6, -0.65));
+      float shade = mix(1.0, 0.2 + 0.9 * max(dot(n, L), 0.0), clamp(light, 0.0, 1.0));
+      return mix(bg, vec4(texture2D(tex, vec2(u, v)).rgb * shade, 1.0), edge);`,
+  })
+
+  // ─── JS parameter helpers: glide (CVI Glide) and gate (Strobe / Burst / Shatter / beat) ─────
+  const now = () => (typeof G.time === 'number' ? G.time : performance.now() / 1000)
+  const val = (v) => (typeof v === 'function' ? v() : Number(v))
+  // step(dt) runs once per new frame time, however many arguments call the returned function
+  const perFrame = (step) => {
+    let last = null, out = 0
+    return () => {
+      const t = now()
+      if (t !== last) { out = step(last === null ? 0 : Math.max(0, t - last)); last = t }
+      return out
+    }
+  }
+  const glide = (target, rate = 0.5) => {
+    let p = null
+    return perFrame((dt) => {
+      const x = val(target), rr = val(rate)
+      if (p === null || !(rr > 0)) p = x
+      else { const r = rr * dt; p += Math.max(-r, Math.min(r, x - p)) }
+      return p
+    })
+  }
+  const gate = (mode = 'strobe', a, b) => {
+    if (!['strobe', 'burst', 'shatter', 'beat'].includes(mode)) fail(`gate: unknown mode '${mode}' (strobe, burst, shatter, beat)`)
+    let n = -1, prev = 0
+    return perFrame(() => {
+      n++
+      if (mode === 'strobe') return n % Math.max(1, Math.round(a ?? 4)) === 0 ? 1 : 0
+      if (mode === 'burst') { const on = Math.max(1, Math.round(a ?? 4)), off = Math.max(0, Math.round(b ?? 8)); return n % (on + off) < on ? 1 : 0 }
+      if (mode === 'shatter') return Math.floor(n * (a ?? 1)) % 2
+      if (mode === 'beat') {
+        const fft = G.a && G.a.fft, x = fft ? Number(fft[b ?? 0]) || 0 : 0, th = a ?? 0.5
+        const up = x > th && prev <= th ? 1 : 0
+        prev = x
+        return up
+      }
+      return 0
+    })
+  }
+
+  G.hydraToaster = { version: VERSION, glide, gate }
+  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .cubeFace .lumaLut, cellOrder perspMatte cubeMatte wrapSphere slats pageTurn mosaic, hydraToaster.glide/gate`)
 })()

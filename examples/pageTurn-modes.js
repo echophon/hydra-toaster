@@ -1,7 +1,7 @@
 // pageTurn modes — o0 angle turning all the way round at t 0.4 · o1 radius sweeping 0.02 → 0.3 at t 0.4
 //   o2 back toggling every 2 s: 0 a light solid back · 1 the picture through the paper
 //   o3 the source picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 // the moving picture lives in o3 (shown bottom-right): sampler inputs read an output
 osc(20, 0.1, 1.2).add(shape(3, 0.3, 0.01).rotate(() => time * 0.3).color(1, 1, 1, 0), 0.6).out(o3)

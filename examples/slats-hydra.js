@@ -2,7 +2,7 @@
 //   o0 a true push: B scrolls in (scrollX) exactly as the picture pushes off
 //   o1 squeeze-off trails: bg is this output's own last frame, zoomed slightly
 //   o2 blinds, then kaleid + colorama · o3 the source picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 // the moving picture lives in o3 (shown bottom-right): sampler inputs read an output
 osc(20, 0.1, 1.2).add(shape(3, 0.3, 0.01).rotate(() => time * 0.3).color(1, 1, 1, 0), 0.6).out(o3)

@@ -1,7 +1,7 @@
 // cellOrder modes — o0 the order cycling 0 → 4 every 2 s (raw pattern, greys = arrival order)
 //   o1 sub toggling: 0 = each cell switches whole, 1 = a bar runs through each cell (snake)
 //   o2 the grid size changing (2 × 2 → 16 × 12, raster) · o3 the random seed changing every second
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

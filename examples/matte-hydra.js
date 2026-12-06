@@ -4,7 +4,7 @@
 //   o1 repeat(): a 4 × 3 grid of square irises, all opening together
 //   o2 posterize() on a rotated osc: stepped venetian slats arriving in sequence
 //   o3 two wipes stacked with layer(): kaleid voronoi crystals bring in B, a radial iris brings in C
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)
