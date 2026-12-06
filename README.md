@@ -126,3 +126,7 @@ From the research shortlist (local only; `research/` is in `.gitignore`):
 11. ✅ `hydraToaster.glide` / `hydraToaster.gate` — CVI Glide and Strobe / Burst / Shatter / beat timing
 12. ✅ `wrapSphere` — src: Mirage-style globe
 13. ✅ `cubeFace` / `cubeMatte` — coord + src: the Toaster Cube
+
+## License
+
+AGPL-3.0; see [LICENSE](LICENSE).
