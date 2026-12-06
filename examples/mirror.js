@@ -3,7 +3,7 @@
 //   o0 horizontal mirror, the axis drifting · o1 quad mirror (h and v) about a circling point
 //   o2 a moving shape scene mirrored left/right: the CVI's "double" look
 //   o3 the CVI overlap mirror: the scene, with its mirrored copy keyed over it by luma
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.1.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.2.0/hydra-toaster.js')
 
 const scene = () => osc(12, 0.05, 1.3).modulate(noise(2, 0.1), 0.3)
 const figure = () => shape(3, 0.25, 0.01).rotate(() => time * 0.4).scrollX(() => 0.2 * Math.sin(time * 0.5))
