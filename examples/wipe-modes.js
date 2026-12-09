@@ -1,7 +1,7 @@
 // wipe modes — the parameters one at a time.
 //   o0 shape cycling 0 → 17 every 4 s (one full wipe per shape) · o1 border width sweeping 0 → 0.15 (box)
 //   o2 rep stepping 1 → 4 (diamond) · o3 angle turning and the centre circling (vee)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

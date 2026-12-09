@@ -2,7 +2,7 @@
 // (posterized into 12 contours, so each contour is one moment of the wipe).
 //   o0 shape cycling 0 → 17, one every 3 s · o1 the sweep pivot stepping round the edges and corners
 //   o2 rep stepping 1 → 4 (eye) · o3 angle turning slowly (triangle)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const contours = (p) => p.posterize(12, 1).color(1, 0.6, 0.3)
 const pivots = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]]

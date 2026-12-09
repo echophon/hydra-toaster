@@ -4,7 +4,7 @@
 //   o2 a Transporter interpretation (the original's code isn't public): motion-only trails (.recurse
 //      mode 1) with snow keyed onto what moves
 //   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { gate } = hydraToaster
 // the live picture: a bright square and a dark disc drifting over a mid-grey field (o3)

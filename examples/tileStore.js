@@ -4,7 +4,7 @@
 //   o0 Multi 4: a new tile every 1.5 s; the current tile stays live until the count moves on
 //   o1 Multi 9 with pulse: exactly one frame is grabbed per tile, every second
 //   o2 Multi 16 with once: fills the grid once, then holds (the mixer's ONCE)   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { counter, gate } = hydraToaster
 // the live picture: a turning wheel with a drifting square (o3)

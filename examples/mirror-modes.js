@@ -2,7 +2,7 @@
 // orientation is readable: red grows rightward, green downward).
 //   o0 h 1: keeps left of the axis · o1 h −1: keeps right
 //   o2 v 1: keeps top · o3 h and v together, h and v signs cycling every 2 s
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const img = () => gradient(0).add(shape(3, 0.2, 0.01).scrollX(0.2).scrollY(0.15).color(0, 0, 1))
 const ax = () => 0.5 + 0.2 * Math.sin(time * 0.5)

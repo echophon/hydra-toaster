@@ -3,7 +3,7 @@
 //   o1 ChromaF/X Transition mode: tbar('fire') walks .lumaLut down its table
 //   o2 a spiral cellOrder at 'shatter' speed, 16-level soft edge
 //   o3 the Fade to Neg table that o1 walks down (normal at the top, negative at the bottom)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { tbar } = hydraToaster
 const A = () => osc(20, 0.1, 1.2)

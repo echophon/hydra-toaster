@@ -3,7 +3,7 @@
 //   o1 colour functions after .wipe(): posterize + colorama recolour the whole transition
 //   o2 nested: a box wipe inside the B side of a bar wipe (three sources)
 //   o3 the Toaster DVE look: a star wipe, pixelated to 184 × 240 and posterized
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

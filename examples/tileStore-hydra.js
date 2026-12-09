@@ -3,7 +3,7 @@
 //   o1 the stored grid fades a little each frame: the newest still is brightest, so the order shows
 //   o2 .mirror after tileStore: a Multi 4 folded into a mirrored strip
 //   o3 the live picture: the wheel on a tumbling DVE, pixelated like the Toaster's framestore
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { counter, gate } = hydraToaster
 const wheel = () => osc(12, 0.05, 1.1).kaleid(6).rotate(() => time * 0.2)

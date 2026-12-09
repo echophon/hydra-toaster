@@ -4,7 +4,7 @@
 //   o1 pattern NAM: .nam keeps the brighter of a box and a circle, so the wipe is their intersection
 //   o2 .mirror on a corner sweep: two sweeps from the top corners (saloon doors)
 //   o3 a fan torn by noise, as a 16-level Toaster soft wipe
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

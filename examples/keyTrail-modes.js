@@ -2,7 +2,7 @@
 //   o1 soft 0 ↔ 0.3 every 4 s: a hard key vs a feathered one
 //   o2 mode 0 ↔ 1 every 6 s: WHT then BLK, over the same store
 //   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 // the live picture: a bright square and a dark disc drifting over a mid-grey field (o3)
 osc(10, 0.02, 0.5).color(0.4, 0.4, 0.4).add(solid(0.15, 0.15, 0.15))   // the field stays within 0.15 … 0.55

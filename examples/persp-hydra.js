@@ -2,7 +2,7 @@
 //   o1 a drop shadow: the same matte, offset, darkens the background (mult by 1 − 0.6·matte)
 //   o2 a DVE of a transition: a circle wipe in progress, tumbling as one picture
 //   o3 feedback: the last frame shrunk and turned inside itself every frame (a DVE tunnel)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

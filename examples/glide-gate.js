@@ -4,7 +4,7 @@
 //   o0 a shape whose target position jumps every second; glide turns the jumps into steady moves
 //   o1 the same jumps without glide · o2 Strobe: the picture freezes, taking a new frame every 10
 //   o3 Shatter: a wipe whose stencil inverts every 15 frames
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { glide, gate } = hydraToaster
 const rnd = (seed) => () => { const n = Math.floor(time) + seed; return 0.35 * Math.sin(n * 12.9898 + seed) }

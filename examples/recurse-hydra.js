@@ -3,7 +3,7 @@
 //   o1 grain cleaned before posterize: steady bands instead of crawling ones
 //   o2 the stored picture zoomed 1% each frame: a motion-only zoom trail (mode 1)
 //   o3 kaleid over a recursed source: the persistence is folded too
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 // a shape that moves for 2 s, then stands still for 2 s
 const stopGo = (amp, f) => () => { const u = time / 4, n = Math.floor(u); return amp * Math.sin((n + Math.min(1, (u - n) * 2)) * f) }

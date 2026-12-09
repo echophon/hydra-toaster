@@ -3,7 +3,7 @@
 //   o0 a picture through it with tbar('fire'): the ChromaF/X Transition, one table walk per Auto
 //   o1 a wipe that reveals the coloured picture ("set your videos on fire")
 //   o2 a colour picture through it in Color mode, posterized into 6 bands with the Blurred edge
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { chroma, tbar } = hydraToaster
 chroma('Fire').modulateScrollY(noise(3, 0.2), 0.1).out(o3)
