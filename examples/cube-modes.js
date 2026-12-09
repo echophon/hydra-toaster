@@ -2,7 +2,7 @@
 //   o1 dist sweeping 1.2 → 6: strong perspective → nearly flat · o2 x, y offsets circling + s pulsing
 //   o3 which face is which: cubeMatte(i) coloured per face (front red, right green, back blue,
 //      left yellow, top cyan, bottom magenta), on the silhouette cubeMatte(−1) in grey
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 const bg = () => solid(0.08, 0.08, 0.12)
 // layer one chain per face: front-facing faces never overlap, so the order does not matter

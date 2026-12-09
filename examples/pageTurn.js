@@ -2,7 +2,7 @@
 //   pageTurn(tex, under, t, angle, radius, back)   angle = direction the curl travels toward
 //   o0 the classic peel from the bottom-right corner (angle 0.6) · o1 see-through back (back 1),
 //   peeled from the left (angle π) · o2 a large radius from the top: a slow roll · o3 the source picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 // the moving picture lives in o3 (shown bottom-right): sampler inputs read an output
 osc(20, 0.1, 1.2).add(shape(3, 0.3, 0.01).rotate(() => time * 0.3).color(1, 1, 1, 0), 0.6).out(o3)

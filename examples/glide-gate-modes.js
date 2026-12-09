@@ -1,7 +1,7 @@
 // glide + gate modes — o0 strobe 4: a new frame every 4th (smooth-ish) · o1 burst 20 on / 40 off:
 //   live for 20 frames, then held for 40 · o2 shatter 1/4: the key flips every 4 frames
 //   o3 glide with its rate changing every 4 s between 0.2 (slow) and 3 (fast) units/s
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 const { glide, gate } = hydraToaster
 const live = () => osc(15, 0.1, 1.3).rotate(() => time * 0.3).add(shape(3, 0.3, 0.01).scrollX(() => 0.3 * Math.sin(time * 2)))

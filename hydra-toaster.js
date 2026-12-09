@@ -27,19 +27,30 @@
  *       B replaces A where the pattern is below t, with the pattern normalised over nine screen
  *       points so t 0 → 1 always runs exactly edge to edge.
  *         shape   0 bar · 1 box · 2 diamond · 3 circle · 4 clock · 5 star · 6 cross ·
- *                 7 barn door · 8 vee
+ *                 7 barn door · 8 vee · 9 triangle · 10 pentagon · 11 hexagon · 12 heart ·
+ *                 13 keyhole · 14 eye · 15 rounded box · 16 sweep · 17 fan
+ *                 (sweep and fan turn about cx, cy: on an edge or corner they are SMPTE's
+ *                 single sweeps and fans; their cut always points away from the screen centre)
  *         angle   rotation (radians) · rep > 1 repeats the pattern in cells ·
  *         cx, cy  pattern centre · border > 0 a coloured band (br, bg, bb) on the edge
  *       The pattern is in screen space (combines get no coordinates), so coord functions after
  *       .wipe() move both pictures but not the edge; for a warped edge use .matte on a warped
- *       pattern chain.
+ *       pattern chain, which wipePattern gives you.
+ *   wipePattern(shape, angle, rep, cx, cy)                       src
+ *       .wipe's pattern generator on its own: grey = when each pixel switches, normalised the
+ *       same way, for .matte. Being a chain, the edge can now be warped and combined, as a
+ *       switcher's pattern modulator did (Grass Valley DD10):
+ *           a.layer(b.matte(wipePattern(12).modulateScrollX(osc(30, 0, 0), 0.03), t, 0.01))
+ *       modulate* = a rippled edge (osc speed 0 = "Lock") · .mult(p2) = MIX · .nam(p2) = NAM ·
+ *       .mirror = double sweeps, saloon doors, box variants.
  *   <a>.nam(b, mode, soft)                                       combine
  *       Non-additive mix (video mixers' NAM): the whole pixel of the brighter (mode 0) or
  *       darker (mode 1) source wins, so hues never blend (unlike a per-channel max).
  *       soft > 0 blends over a luma difference of ±soft.
  *   cellOrder(nx, ny, order, sub, seed)                          src
  *       Grey arrival time per cell, a pattern for .matte: order 0 random · 1 snake ·
- *       2 raster · 3 diagonal · 4 clockwise spiral inward. sub 1 adds an in-cell bar so the
+ *       2 raster · 3 diagonal · 4 clockwise spiral inward · 5 waterfall (columns fall in
+ *       turn, SMPTE 350) · 6 column snake. Outward spiral: .matte(…, invert 1). sub 1 adds an in-cell bar so the
  *       wipe runs continuously through each cell (SMPTE matrix wipes, CVI Disintegrate).
  *
  * ─── Moves (DVE) ────────────────────────────────────────────────────────────
@@ -83,16 +94,45 @@
  *       tiles is the mean of taps × taps samples (taps ≤ 8). Built-in pixelate takes one
  *       sample per tile.
  *
+ * ─── Framestores (feedback: read an output back as prev) ───────────────────
+ *   <live>.recurse(prev, k, adapt, mode)                         combine
+ *       The Quantel recursive framestore (US 4,163,249): keeps k of the stored picture prev
+ *       each frame, less (mode 0) or more (mode 1) where live and prev differ by more than
+ *       about 1/adapt. Mode 0 averages still areas and keeps moving ones live (noise
+ *       reduction); mode 1 leaves trails only behind what moves. adapt 0 = plain recursion.
+ *       Every step moves at least 1/255, so 8-bit outputs settle instead of stalling.
+ *           src(s0).recurse(src(o1)).out(o1)
+ *       adapt must sit above the noise, or the noise itself counts as motion. "Disappear when
+ *       stationary": live.diff(src(oN)) against a slow average live.recurse(src(oN), .97, 0).
+ *   <live>.keyTrail(prev, clip, soft, mode)                      combine
+ *       The Toaster's Trail on WHT / BLK: live is written over the stored picture prev only
+ *       where its luma is above clip (mode 0, WHT) or below it (mode 1, BLK), with no clear,
+ *       so the trail stays until something is written over it. soft = key edge width.
+ *           src(s0).keyTrail(src(o1), 0.6).out(o1)
+ *       Decay Trails = .recurse(prev, k, 0). The card updated once per colour frame: put the
+ *       result through src(oN).blend(…, hydraToaster.gate('strobe', 4)) for that 15 Hz step.
+ *   tileStore(tex, prev, n, idx)                                 src
+ *       The Panasonic WJ-MX50 Multi: writes the output tex, shrunk, into tile idx of an n × n
+ *       grid (row by row from the top left) and keeps the chain prev everywhere else; idx −1
+ *       writes nothing. Drive idx with hydraToaster.counter:
+ *           tileStore(o3, src(o0), 3, hydraToaster.counter(hydraToaster.gate('strobe', 30), 9)).out(o0)
+ *
  * ─── Colour ─────────────────────────────────────────────────────────────────
- *   <chain>.lumaLut(table, row, filter, poster, bw)              color
+ *   <chain>.lumaLut(table, row, filter, poster, bw, blur, comp)  color
  *       ChromaF/X: recolour by luma through a table, which is any Hydra output
- *       (x = luma dark → bright, y = table row, top → bottom).
+ *       (x = level dark → bright, y = table row, top → bottom; the Toaster's had 120 rows).
  *         row     which row (0…1; animate it to cycle) · filter 1 uses the screen row instead,
  *                 offset by row (the Toaster's Filter mode)
- *         poster  > 1 quantises luma into bands first
- *         bw      1 replaces the colour (B&W button) · 0 adds the table's deviation from grey
- *                 to the original colour (Color button; the Toaster's exact rule is unknown)
- *
+ *         poster  > 1 quantises into that many bands, each read at its centre (Sharp)
+ *         bw      1 the B&W button: the table colour replaces the picture (1 read) ·
+ *                 0 the Color button: the composite signal is looked up, four samples
+ *                 (Y ∓ I, Y ∓ Q) through the same table, then decoded, so output chroma ≈ table
+ *                 chroma + (slope of the table's luma) × input chroma. A normal table passes
+ *                 the picture through; a negative table also flips its hue (4 reads)
+ *         blur    1 averages ±1/96 along the table (the Blurred posterization), 3× the reads
+ *         comp    1 reads levels on the Toaster's 96-column axis (legal luma = columns 19.5–84),
+ *                 so Color mode reaches the table's sub-black and super-white ends
+ *       Tables: hydraToaster.chroma(name) builds the ChromaF/X presets from built-ins.
  * ─── Parameter helpers (plain JS, for arguments: they return () => number) ──
  *   hydraToaster.glide(target, rate)
  *       The Fairlight CVI's Glide: follows target (a number or a function) at most rate
@@ -103,7 +143,31 @@
  *       'burst'  a = on, b = off   1 for a frames, then 0 for b frames
  *       'shatter' a = rate     flips 0 ↔ 1 every 1/rate frames (1 = every frame; for .matte invert)
  *       'beat'   a = threshold, b = fft bin   1 on the frame the audio level rises past a
- *       Both are safe to use in several places: their state steps once per frame.
+ *   hydraToaster.tbar(dur, { curve, mode, hold, go })  → T-bar position 0 … 1
+ *       The Toaster's Auto button. dur is a Toaster Medium speed (NT-Toaster's measured
+ *       Switcher 2.0 durations, in fields at 59.94 Hz): 'wipe' 49 · 'push' 54 · 'fade' 64 ·
+ *       'trj' 88 · 'fire' 113 · 'shatter' 158 · 'cube' 213 · 'spin' 372 · 'sheep' 670;
+ *       or a number of seconds.
+ *         curve 's' (default; the 2.0 S-curve, 3t² − 2t³) · 'linear'
+ *         mode  'pingpong' (default) · 'loop' (jump back to 0) · 'once'
+ *         hold  seconds held at each end (default 1)
+ *         go    a function (e.g. gate('beat', …)): each rising edge runs the bar to the
+ *               other end, like pressing Auto; mode is then ignored
+ *   hydraToaster.counter(trigger, n, { once, pulse })  → 0 … n − 1, or −1
+ *       Steps on each frame trigger() is truthy (e.g. a gate) and wraps at n; holds between
+ *       triggers. once: stops at −1 after n (the WJ-MX50's ONCE) · pulse: −1 except on trigger
+ *       frames, so tileStore grabs one still per trigger instead of a live tile.
+ *   hydraToaster.chroma(name, { authentic })  → an unrendered table chain for .lumaLut
+ *       ChromaF/X tables built from Hydra built-ins: render one, then look it up:
+ *           hydraToaster.chroma('fire').out(o3); src(s0).lumaLut(o3, () => (time * 0.1) % 1)
+ *       Presets (the manual's names; contents reconstructed, since the originals were data files
+ *       the released source doesn't include): chroma.list. Spaces and punctuation are ignored
+ *       ('Fade to Neg' = 'fadetoneg'). authentic lays the strip on the Toaster's 96-column axis,
+ *       for lumaLut comp 1. Builders for your own: chroma.strip (normal, negative, spread(...colours),
+ *       spectrum(n), snow(cols), poster(S, n)) and chroma.tool (vspread(top, bot), shift(S, dir),
+ *       nuke(S, dir), vspectrum(n, dir), vposter(() => S, steps)), following LUT4.a: Shift wraps
+ *       one full turn down the table, Nuke runs the strip and its mirror image twice as fast.
+ *       All five are safe to use in several places: their state steps once per frame.
  *
  * ─── Coordinates ────────────────────────────────────────────────────────────
  *   <chain>.mirror(x, y, h, v)                                   coord
@@ -116,13 +180,13 @@
  *       source's space; src(s0).scale(z).mirror() mirrors on screen.
  *
  * Load in the editor (served by jsDelivr from a tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraToaster.version` exists afterwards.
  */
 ;(() => {
   const NAME = 'hydra-toaster'
-  const VERSION = '0.3.0'
+  const VERSION = '0.4.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   const G = window
@@ -174,29 +238,28 @@
       return st;`,
   })
 
-  // ─── wipe (Grass Valley wipe solid) ───────────────────────────────────────
-  setFunction({
-    name: 'wipe',
-    type: 'combine',
-    inputs: [
-      { type: 'float', name: 't', default: 0.5 },
-      { type: 'float', name: 'shape', default: 0 },
-      { type: 'float', name: 'soft', default: 0.02 },
-      { type: 'float', name: 'angle', default: 0 },
-      { type: 'float', name: 'rep', default: 1 },
-      { type: 'float', name: 'cx', default: 0.5 },
-      { type: 'float', name: 'cy', default: 0.5 },
-      { type: 'float', name: 'border', default: 0 },
-      { type: 'float', name: 'br', default: 1 },
-      { type: 'float', name: 'bg', default: 1 },
-      { type: 'float', name: 'bb', default: 1 },
-    ],
-    glsl: `
-      vec2 st = gl_FragCoord.xy / resolution.xy;          // combines get no _st; this equals it (y 0 at top)
+  // ─── wipe / wipePattern (Grass Valley wipe solid) ─────────────────────────
+  // Shared body: from screen position `st` to the normalised pattern `pn` (0 … 1, the time each
+  // pixel switches). Each shape is a gauge function (the scale at which the shape's outline reaches
+  // this pixel), so its level sets are scaled copies of the shape: unions are min, intersections max.
+  // Sweep and fan are angles about (cx, cy), measured from the direction towards the screen centre,
+  // so their cut always points off-screen.
+  const WIPE_IN = [
+    { type: 'float', name: 'shape', default: 0 },
+    { type: 'float', name: 'angle', default: 0 },
+    { type: 'float', name: 'rep', default: 1 },
+    { type: 'float', name: 'cx', default: 0.5 },
+    { type: 'float', name: 'cy', default: 0.5 },
+  ]
+  const WIPE_SOLID = `
       float ar = resolution.x / resolution.y;
       float ca = cos(angle), sa = sin(angle);
       vec2 c = vec2(cx, cy);
       bool rp = rep > 1.0;
+      bool ang = shape > 15.5;                          // sweep, fan: angular, normalised without the pivot
+      vec2 dc = (vec2(0.5) - c) * vec2(ar, 1.0);
+      dc = vec2(ca * dc.x + sa * dc.y, -sa * dc.x + ca * dc.y);
+      vec2 dr = (rp || dot(dc, dc) < 1e-6) ? vec2(0.0, 1.0) : normalize(dc);
       float vmin = 1e9, vmax = -1e9, v = 0.0;
       for (int i = 0; i < 10; i++) {
         vec2 p;
@@ -211,20 +274,63 @@
           if (rp) p = q - 0.5;                          // one cell, local -0.5 … 0.5
           else { p = (q - c) * vec2(ar, 1.0); p = vec2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y); }
         }
+        if (dot(p, p) < 1e-12) p.x = 1e-6;              // atan(0, 0) is undefined in GLSL (NaN poisons min/max)
         vec2 a = abs(p);
+        vec2 u = vec2(p.x, -p.y);                       // y up, for the shapes with a top and bottom
         float w;
-        if (shape < 0.5)      w = p.x;                                    // bar
-        else if (shape < 1.5) w = max(a.x, a.y);                          // box
-        else if (shape < 2.5) w = a.x + a.y;                              // diamond
-        else if (shape < 3.5) w = length(p);                              // circle
-        else if (shape < 4.5) w = fract(atan(p.x, -p.y) / 6.2831853);    // clock: 12 o'clock, clockwise
-        else if (shape < 5.5) w = length(p) * (1.0 - 0.45 * cos(5.0 * atan(p.x, -p.y)));  // star
-        else if (shape < 6.5) w = min(a.x, a.y);                          // cross
-        else if (shape < 7.5) w = a.x;                                    // barn door
-        else                  w = p.y + a.x;                              // vee
-        if (i == 9) v = w; else { vmin = min(vmin, w); vmax = max(vmax, w); }
+        if (shape < 0.5)       w = p.x;                                   // bar
+        else if (shape < 1.5)  w = max(a.x, a.y);                         // box
+        else if (shape < 2.5)  w = a.x + a.y;                             // diamond
+        else if (shape < 3.5)  w = length(p);                             // circle
+        else if (shape < 4.5)  w = fract(atan(p.x, -p.y) / 6.2831853);   // clock: 12 o'clock, clockwise
+        else if (shape < 5.5)  w = length(p) * (1.0 - 0.45 * cos(5.0 * atan(p.x, -p.y)));  // star
+        else if (shape < 6.5)  w = min(a.x, a.y);                         // cross
+        else if (shape < 7.5)  w = a.x;                                   // barn door
+        else if (shape < 8.5)  w = p.y + a.x;                             // vee
+        else if (shape < 11.5) {                                          // triangle, pentagon, hexagon
+          float r = 6.2831853 / (shape < 9.5 ? 3.0 : shape < 10.5 ? 5.0 : 6.0);
+          float an = atan(p.x, -p.y);                                     // a vertex at 12 o'clock
+          w = length(p) * cos(an - (floor(an / r) + 0.5) * r);
+        } else if (shape < 12.5) {                                        // heart: diamond ∪ two discs
+          float pp = dot(u, u);                                           // origin 0.1 above the diamond centre
+          float gd = max((abs(u.x) + u.y) / 0.9, (abs(u.x) - u.y) / 1.1);
+          float b1 = dot(u, vec2(0.5, 0.4)), b2 = dot(u, vec2(-0.5, 0.4));
+          float g1 = (-b1 + sqrt(b1 * b1 + 0.09 * pp)) / 0.09;           // disc gauge: r² − |c|² = 0.09
+          float g2 = (-b2 + sqrt(b2 * b2 + 0.09 * pp)) / 0.09;
+          w = min(gd, min(g1, g2));
+        } else if (shape < 13.5) {                                        // keyhole: disc ∪ trapezoid
+          float b = 0.3 * u.y;
+          float gc = (-b + sqrt(b * b + 0.0325 * dot(u, u))) / 0.0325;
+          float gt = max(max(u.y / 0.3, -u.y / 0.7), (abs(u.x) + 0.2 * u.y) / 0.18);
+          w = min(gc, gt);
+        } else if (shape < 14.5) {                                        // eye: two discs intersected
+          w = (0.6 * a.y + sqrt(0.36 * p.y * p.y + 0.64 * dot(p, p))) / 0.64;
+        } else if (shape < 15.5) {                                        // rounded box (superellipse)
+          vec2 a2 = a * a;
+          w = sqrt(sqrt(dot(a2, a2)));
+        } else {                                                          // 16 sweep · 17 fan
+          w = atan(dr.x * p.y - dr.y * p.x, dot(dr, p));
+          if (shape > 16.5) w = abs(w);
+        }
+        if (i == 9) v = w;
+        else if (!(ang && dot(p, p) < 1e-10)) { vmin = min(vmin, w); vmax = max(vmax, w); }
       }
-      float pn = (shape > 3.5 && shape < 4.5) ? v : clamp((v - vmin) / max(vmax - vmin, 1e-4), 0.0, 1.0);
+      float pn = (shape > 3.5 && shape < 4.5) ? v : clamp((v - vmin) / max(vmax - vmin, 1e-4), 0.0, 1.0);`
+  setFunction({
+    name: 'wipe',
+    type: 'combine',
+    inputs: [
+      { type: 'float', name: 't', default: 0.5 },
+      WIPE_IN[0],
+      { type: 'float', name: 'soft', default: 0.02 },
+      WIPE_IN[1], WIPE_IN[2], WIPE_IN[3], WIPE_IN[4],
+      { type: 'float', name: 'border', default: 0 },
+      { type: 'float', name: 'br', default: 1 },
+      { type: 'float', name: 'bg', default: 1 },
+      { type: 'float', name: 'bb', default: 1 },
+    ],
+    glsl: `
+      vec2 st = gl_FragCoord.xy / resolution.xy;          // combines get no _st; this equals it (y 0 at top)` + WIPE_SOLID + `
       float w = max(soft, 1e-4);
       float bw = max(border, 0.0);
       float tt = t * (1.0 + 2.0 * w + bw) - w;          // range extension incl. the border band
@@ -233,6 +339,14 @@
       vec3 o = mix(_c0.rgb, vec3(br, bg, bb), kE);
       o = mix(o, _c1.rgb, kB);
       return vec4(o, mix(_c0.a, _c1.a, kB));`,
+  })
+  setFunction({
+    name: 'wipePattern',
+    type: 'src',
+    inputs: WIPE_IN,
+    glsl: `
+      vec2 st = _st;` + WIPE_SOLID + `
+      return vec4(vec3(pn), 1.0);`,
   })
 
   // ─── nam (non-additive mix) ───────────────────────────────────────────────
@@ -279,6 +393,14 @@
         N = g.x + g.y - 1.0;
         idx = cell.x + cell.y;
         along = 0.5 * (loc.x + loc.y);
+      } else if (order > 4.5 && order < 5.5) {          // waterfall (SMPTE 350): columns fall in turn,
+        N = 2.0 * (g.x - 1.0) + g.y;                    // each two rows behind the one to its left
+        idx = 2.0 * cell.x + cell.y;
+        along = loc.y;
+      } else if (order > 5.5) {                         // column snake: down, up, down …
+        bool odd = mod(cell.x, 2.0) > 0.5;
+        idx = cell.x * g.y + (odd ? g.y - 1.0 - cell.y : cell.y);
+        along = odd ? 1.0 - loc.y : loc.y;
       } else {                                          // clockwise spiral inward
         float r = min(min(cell.x, cell.y), min(g.x - 1.0 - cell.x, g.y - 1.0 - cell.y));
         float w = g.x - 2.0 * r, h = g.y - 2.0 * r;
@@ -416,6 +538,16 @@
   })
 
   // ─── lumaLut (ChromaF/X) ──────────────────────────────────────────────────
+  // Open Video Toaster source (research note 04 §A): B&W feeds the LUT a luma-only picture; Color
+  // feeds it the composite signal, four samples per subcarrier cycle (Y − I, Y − Q, Y + I, Y + Q),
+  // each indexing the same table. Decoding those gives chroma' ≈ table chroma + (slope of the
+  // table's luma) × input chroma, so a negative table also flips the hue. YIQ with the Toaster's
+  // matrix (lut2.a RGBYIQ). Out-of-range indices clamp (LUT_DupEdges); Hydra's outputs would wrap.
+  const LUT_READ = (k, sv) => `
+      vec3 m${k} = texture2D(table, vec2(${sv}, r)).rgb;
+      if (blur > 0.5) m${k} = (m${k} + texture2D(table, vec2(clamp(${sv} - bx, 0.0, 0.999), r)).rgb
+                                    + texture2D(table, vec2(clamp(${sv} + bx, 0.0, 0.999), r)).rgb) / 3.0;
+      vec3 t${k} = vec3(dot(m${k}, TY), dot(m${k}, TI), dot(m${k}, TQ));`
   setFunction({
     name: 'lumaLut',
     type: 'color',
@@ -425,15 +557,27 @@
       { type: 'float', name: 'filter', default: 0 },
       { type: 'float', name: 'poster', default: 0 },
       { type: 'float', name: 'bw', default: 1 },
+      { type: 'float', name: 'blur', default: 0 },
+      { type: 'float', name: 'comp', default: 0 },
     ],
     glsl: `
-      float l = clamp(dot(_c0.rgb, ${LUMA}), 0.0, 1.0);
-      if (poster > 1.5) l = min(floor(l * poster), poster - 1.0) / (poster - 1.0);
+      const vec3 TY = vec3(0.299, 0.587, 0.114), TI = vec3(0.596, -0.275, -0.321), TQ = vec3(0.212, -0.523, 0.311);
+      vec3 c = clamp(_c0.rgb, 0.0, 1.0);
+      float Y = dot(c, TY);
+      vec2 IQ = bw > 0.5 ? vec2(0.0) : vec2(dot(c, TI), dot(c, TQ));
       float sy = gl_FragCoord.y / resolution.y;          // = _st.y (0 at the top), measured
-      float r = filter > 0.5 ? fract(sy + row) : clamp(row, 0.0, 1.0);
-      vec3 m = texture2D(table, vec2(l, r)).rgb;
-      vec3 o = bw > 0.5 ? m : clamp(_c0.rgb + (m - vec3(l)), 0.0, 1.0);
-      return vec4(o, _c0.a);`,
+      float r = filter > 0.5 ? fract(sy + row) : clamp(row, 0.0, 0.999);
+      vec4 s = Y + vec4(-IQ.x, -IQ.y, IQ.x, IQ.y);       // the four phase samples (all Y in B&W)
+      if (poster > 1.5) s = (min(floor(s * poster), poster - 1.0) + 0.5) / poster;   // band centres (lut8.a)
+      if (comp > 0.5) s = (19.5 + 64.5 * s) / 96.0;      // the Toaster's 96-column composite axis
+      s = clamp(s, 0.0, 0.999);
+      float bx = 1.0 / 96.0;                             // Blurred: one 3-tap pass along the strip` +
+      LUT_READ(0, 's.x') + `
+      if (bw > 0.5) return vec4(m0, _c0.a);` + LUT_READ(1, 's.y') + LUT_READ(2, 's.z') + LUT_READ(3, 's.w') + `
+      vec4 o = vec4(t0.x - t0.y, t1.x - t1.z, t2.x + t2.y, t3.x + t3.z);
+      float Yo = 0.25 * (o.x + o.y + o.z + o.w), Io = 0.5 * (o.z - o.x), Qo = 0.5 * (o.w - o.y);
+      vec3 rgb = vec3(Yo + 0.956 * Io + 0.621 * Qo, Yo - 0.272 * Io - 0.647 * Qo, Yo - 1.106 * Io + 1.703 * Qo);
+      return vec4(clamp(rgb, 0.0, 1.0), _c0.a);`,
   })
 
   // ─── cubeFace / cubeMatte (Toaster Cube) ──────────────────────────────────
@@ -532,6 +676,64 @@
       return mix(bg, vec4(texture2D(tex, vec2(u, v)).rgb * shade, 1.0), edge);`,
   })
 
+  // ─── recurse (Quantel motion-adaptive recursive framestore) ────────────────
+  // US 4,163,249: F_n = K11(Δ)·V_n + K12(Δ)·F_{n−1}, the coefficients shifting with Δ = |V − F|.
+  // keep = K12. Each step moves at least 1/255 towards the live picture, so 8-bit outputs still
+  // settle (a plain mix stalls when (1 − keep)·Δ rounds to zero).
+  setFunction({
+    name: 'recurse',
+    type: 'combine',
+    inputs: [
+      { type: 'float', name: 'k', default: 0.875 },
+      { type: 'float', name: 'adapt', default: 4 },
+      { type: 'float', name: 'mode', default: 0 },
+    ],
+    glsl: `
+      vec3 d = _c0.rgb - _c1.rgb;                       // live − stored
+      float m = clamp(max(max(abs(d.r), abs(d.g)), abs(d.b)) * max(adapt, 0.0), 0.0, 1.0);
+      float keep = clamp(k, 0.0, 1.0) * (mode < 0.5 ? 1.0 - m : m);
+      vec3 st = d * (1.0 - keep);
+      st = sign(d) * max(abs(st), min(abs(d), vec3(1.0 / 255.0)));
+      return vec4(_c1.rgb + st, 1.0);`,
+  })
+
+  // ─── keyTrail (Toaster Trail on WHT / BLK) ────────────────────────────────
+  // Research note 04 §C: a luma-keyed write into the framestore with no clear (LKEC.1 / LKEC.2):
+  // F_n = key(live) ? live : F_{n−1}. A straight mix, so soft edges don't darken frame after frame.
+  setFunction({
+    name: 'keyTrail',
+    type: 'combine',
+    inputs: [
+      { type: 'float', name: 'clip', default: 0.5 },
+      { type: 'float', name: 'soft', default: 0.05 },
+      { type: 'float', name: 'mode', default: 0 },
+    ],
+    glsl: `
+      float l = dot(_c0.rgb, ${LUMA});
+      float w = max(soft, 1e-4);
+      float k = smoothstep(clip - w, clip + w, l);
+      if (mode > 0.5) k = 1.0 - k;                      // Trail on BLK: the dark parts are written
+      return vec4(mix(_c1.rgb, _c0.rgb, k), 1.0);`,
+  })
+
+  // ─── tileStore (Panasonic WJ-MX50 Multi) ─────────────────────────────────
+  setFunction({
+    name: 'tileStore',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'vec4', name: 'prev', default: 0 },
+      { type: 'float', name: 'n', default: 2 },
+      { type: 'float', name: 'idx', default: 0 },
+    ],
+    glsl: `
+      float g = max(floor(n), 1.0);
+      vec2 cell = min(floor(_st * g), g - 1.0);
+      float id = cell.y * g + cell.x;                   // row by row from the top left
+      if (idx > -0.5 && abs(id - floor(idx + 0.5)) < 0.5) return texture2D(tex, fract(_st * g));
+      return prev;`,
+  })
+
   // ─── JS parameter helpers: glide (CVI Glide) and gate (Strobe / Burst / Shatter / beat) ─────
   const now = () => (typeof G.time === 'number' ? G.time : performance.now() / 1000)
   const val = (v) => (typeof v === 'function' ? v() : Number(v))
@@ -571,6 +773,162 @@
     })
   }
 
-  G.hydraToaster = { version: VERSION, glide, gate }
-  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .cubeFace .lumaLut, cellOrder perspMatte cubeMatte wrapSphere slats pageTurn mosaic, hydraToaster.glide/gate`)
+  // tbar: the Toaster's Auto button. Durations in fields at 59.94 Hz are NT-Toaster's measured
+  // Medium speeds for Switcher 2.0; a number is a duration in seconds.
+  const TBAR_FIELDS = { wipe: 49, push: 54, fade: 64, trj: 88, fire: 113, shatter: 158, cube: 213, spin: 372, sheep: 670 }
+  const tbar = (dur = 'wipe', opts = {}) => {
+    if (typeof dur === 'string' && !(dur in TBAR_FIELDS)) fail(`tbar: unknown duration '${dur}' (${Object.keys(TBAR_FIELDS).join(', ')} or seconds)`)
+    const { curve = 's', mode = 'pingpong', hold = 1, go } = opts
+    if (!['pingpong', 'loop', 'once'].includes(mode)) fail(`tbar: unknown mode '${mode}' (pingpong, loop, once)`)
+    if (!['s', 'linear'].includes(curve)) fail(`tbar: unknown curve '${curve}' (s, linear)`)
+    const secs = () => (typeof dur === 'string' ? TBAR_FIELDS[dur] / 59.94 : Math.max(1e-3, val(dur)))
+    let x = 0, dir = 1, wait = 0, moving = !go, prevGo = 0, reset = false
+    return perFrame((dt) => {
+      if (go) {                                         // Auto on demand: each rising edge runs to the other end
+        const g = val(go) ? 1 : 0
+        if (g && !prevGo && !moving && wait <= 0) { moving = true; dir = x < 0.5 ? 1 : -1 }
+        prevGo = g
+      }
+      if (wait > 0) {                                   // holding at an end
+        wait -= dt
+        if (wait <= 0 && reset) { x = 0; reset = false }
+      } else if (moving) {
+        x += dir * dt / secs()
+        if (dir > 0 ? x >= 1 : x <= 0) {
+          x = Math.min(1, Math.max(0, x))
+          wait = Math.max(0, val(hold))
+          if (go) moving = false
+          else if (mode === 'once') moving = false
+          else if (mode === 'loop') { reset = true; if (wait <= 0) { x = 0; reset = false } }
+          else dir = -dir
+        }
+      }
+      return curve === 's' ? x * x * (3 - 2 * x) : x
+    })
+  }
+
+  // counter: steps 0, 1, … n − 1 each frame trigger() is truthy (a gate), then wraps, or with
+  // { once: true } stops at −1 (tileStore writes nothing: the WJ-MX50's ONCE). Between triggers it
+  // holds (a live tile that freezes when the count moves on); { pulse: true } is −1 except on
+  // trigger frames (one still per trigger).
+  const counter = (trigger, n = 4, opts = {}) => {
+    const { once = false, pulse = false } = opts
+    let i = -1
+    return perFrame(() => {
+      const N = Math.max(1, Math.round(val(n)))
+      const hit = !!val(trigger)
+      if (hit) {
+        if (once && i >= N - 1) i = -2
+        else if (i > -2) i = (i + 1) % N
+      }
+      return i < 0 || (pulse && !hit) ? -1 : i
+    })
+  }
+
+  // ─── chroma: ChromaF/X tables from built-ins (research note 04 §B) ───────────────────────────
+  // A table is x = level (0 → 1), y = row (top → bottom). Strips vary along x only; the vertical
+  // tools turn a strip into a table exactly as LUT4.a renders them. The 53 presets are not in the
+  // released source (they were data files), so the presets are reconstructions from the manual's
+  // names and the tool algorithms. Every builder returns a fresh, unrendered chain.
+  const gx = () => G.gradient(0).r()                    // x as grey (speed 0: a still table)
+  const gy = () => G.gradient(0).g()                    // y as grey
+  const rgb = (c) => G.solid(c[0], c[1], c[2], 1)
+  const strip = {
+    normal: () => gx(),
+    negative: () => gx().invert(),
+    // spread(c0, c1, …): even stops; two stops are an exact linear RGB ramp (LUT_Spread), more are
+    // joined with smoothstep segments (built-ins have no clamp)
+    spread: (...cs) => {
+      if (cs.length < 2) fail('chroma.strip.spread needs at least two colours')
+      if (cs.length === 2) return rgb(cs[0]).add(gx().color(cs[1][0] - cs[0][0], cs[1][1] - cs[0][1], cs[1][2] - cs[0][2]))
+      const w = 1 / (cs.length - 1)
+      let ch = rgb(cs[0])
+      for (let i = 1; i < cs.length; i++) {
+        const d = [0, 1, 2].map((k) => cs[i][k] - cs[i - 1][k])
+        ch = ch.add(gx().thresh((i - 0.5) * w, w / 2).color(d[0], d[1], d[2]))
+      }
+      return ch
+    },
+    spectrum: (n = 1) => G.osc(6.2832 * n, 0, 2.1),     // hue round n times (sinusoidal, not HSI)
+    snow: (cols = 96) => G.osc(Math.PI * cols, 0, 0).thresh(0.5, 0),   // 1-column black/white bars
+    poster: (S, n = 8) => S.pixelate(n, 4096),          // hold each band's centre, like LUT_DoQuantize
+  }
+  // Vertical tools (InterPos 0–6). Coord functions apply last-written-first; scroll* wrap (fract).
+  const tool = {
+    vspread: (top, bot) => top.mult(gy().invert()).add(bot.mult(gy())),                  // 0
+    vspectrum: (n = 1, dir = 1) => tool.shift(strip.spectrum(n), dir),                   // 1 (approx.)
+    shift: (S, dir = 1) => S.repeat(1, 1).modulateScrollX(gy(), dir),                    // 2/3: fract(x ± y)
+    // 4/5: the strip then its mirror, at x ± 2y. modulateScrollX returns fract(st), so x is halved
+    // first: fract(x/2 ± y), doubled, folded at 1.
+    nuke: (S, dir = 1) => S.mirror(1, 0.5, 1, 0).scale(0.5, 1, 2, 0, 0).modulateScrollX(gy(), dir).scale(2, 1, 0.5, 0, 0),
+    vposter: (S, steps = 6) => {                                                          // 6: 96 → 2 bands down
+      const N = [96, 48, 32, 24, 19, 16, 13, 12, 10, 9, 8, 6, 4, 2]
+      const k = Math.max(2, Math.min(14, Math.round(steps)))
+      let ch = strip.poster(S(), N[0])
+      for (let i = 1; i < k; i++) {
+        const n = N[Math.round(i * 13 / (k - 1))], edge = i / k
+        ch = ch.mult(gy().thresh(edge, 0).invert()).add(strip.poster(S(), n).mult(gy().thresh(edge, 0)))
+      }
+      return ch
+    },
+  }
+  const fold2 = () => gx().mirror(1, 0.5, 1, 0).scale(0.5, 1, 2, 0, 0).repeat(1, 1).scale(0.5, 1, 2, 0, 0)   // two folds
+  const solarize = () => gx().mirror(0.5, 0.5, 1, 0).color(2, 2, 2)
+  const band = (lo, hi) => gx().thresh(lo, 0).sub(gx().thresh(hi, 0))
+  const snowIn = (lo, hi) => gx().mult(band(lo, hi).invert()).add(strip.snow(48).mult(band(lo, hi)))
+  const K = [0, 0, 0], W = [1, 1, 1]
+  const PRESETS = {
+    normal: () => strip.normal(),
+    negative: () => strip.negative(),
+    contrast: () => gx().contrast(2),
+    brightness: () => gx().brightness(0.3),
+    sepiatone: () => strip.spread(K, [0.45, 0.27, 0.1], [1, 0.93, 0.78]),
+    marsfilter: () => tool.vspread(strip.spread(K, [0.65, 0.15, 0.05], [1, 0.65, 0.35]), strip.normal()),
+    oceanfilter: () => tool.vspread(strip.spread([0, 0, 0.1], [0, 0.35, 0.55], [0.7, 1, 1]), strip.normal()),
+    sunsetfilter: () => tool.vspread(strip.spread([0.1, 0, 0.2], [0.9, 0.3, 0.1], [1, 0.9, 0.45]), strip.normal()),
+    solarfilter: () => tool.vspread(strip.spread(K, [1, 0.45, 0], [1, 1, 0.6]), strip.normal()),
+    huefilter: () => strip.spectrum(),
+    huebands: () => strip.poster(strip.spectrum(), 6),
+    posterize: () => strip.poster(gx(), 8),
+    lightposter: () => strip.poster(gx(), 12),
+    heavyposter: () => strip.poster(gx(), 4),
+    bwposter: () => strip.poster(gx(), 2),
+    redposter: () => strip.poster(strip.spread(K, [1, 0.1, 0.05]), 4),
+    solarize: () => solarize(),
+    nuke: () => tool.nuke(gx()),
+    nukesolar: () => tool.nuke(solarize()),
+    crazynuke: () => tool.nuke(strip.spectrum()),
+    fadetoneg: () => tool.vspread(strip.normal(), strip.negative()),
+    fadepostneg: () => tool.vspread(strip.normal(), strip.poster(strip.negative(), 4)),
+    chrome: () => fold2().color(0.9, 0.95, 1),
+    gold: () => fold2().color(1, 0.8, 0.35),
+    redchrome: () => fold2().color(1, 0.3, 0.25),
+    fire: () => tool.shift(strip.spread(K, [0.8, 0.05, 0], [1, 0.75, 0], W)),
+    snowmids: () => snowIn(0.35, 0.65),
+    snowlights: () => snowIn(0.65, 1.01),
+    snowdarks: () => snowIn(-0.01, 0.35),
+    zebrastripe: () => strip.snow(16),
+    stripefilter: () => tool.vspread(strip.snow(16), strip.normal()),
+    greenneon: () => strip.snow(12).color(0, 1, 0.3),
+    colorbands: () => strip.poster(strip.spectrum(2), 12),
+    rainbostripe: () => strip.spectrum().mult(strip.snow(24)),
+    rainbobands: () => strip.poster(strip.spectrum(), 8),
+    softrainbow: () => strip.spectrum().saturate(0.55).brightness(0.1),
+  }
+  const key = (name) => String(name).toLowerCase().replace(/[^a-z]/g, '')
+  // { authentic: true } lays the strip out on the Toaster's 96-column axis (use with lumaLut comp 1)
+  const chroma = (name = 'normal', opts = {}) => {
+    const make = PRESETS[key(name)]
+    if (!make) fail(`chroma: unknown preset '${name}' (${Object.keys(PRESETS).join(', ')})`)
+    const ch = make()
+    if (!opts.authentic) return ch
+    const k = 64.5 / 96, o = (19.5 / 96) / (1 - k)                 // x' = (x − 19.5/96) / k
+    return ch.scale(1, k, 1, o, 0)
+  }
+  chroma.list = Object.keys(PRESETS)
+  chroma.strip = strip
+  chroma.tool = tool
+
+  G.hydraToaster = { version: VERSION, glide, gate, tbar, counter, chroma }
+  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .cubeFace .lumaLut, wipePattern cellOrder perspMatte cubeMatte wrapSphere slats pageTurn mosaic tileStore, .recurse .keyTrail, hydraToaster.glide/gate/tbar/counter/chroma`)
 })()

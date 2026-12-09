@@ -2,7 +2,7 @@
 //   (a per-face color() driven by the same angles) · o1 a drop shadow from the silhouette, offset
 //   o2 a feedback cube: every face shows this output's last frame, so cubes nest inside cubes
 //   o3 faces carrying transitions in progress (a wipe and a matte), then the Toaster pixelation
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 const bg = () => solid(0.08, 0.08, 0.12)
 // layer one chain per face: front-facing faces never overlap, so the order does not matter

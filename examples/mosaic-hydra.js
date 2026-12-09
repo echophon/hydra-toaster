@@ -2,7 +2,7 @@
 //   o1 a block luma wipe: the mosaic as a .matte pattern (tiles arrive by their average brightness)
 //   o2 blocky trails: the mosaic of this output's own last frame, with a shape added
 //   o3 the source
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 // fine-detailed source in o3 (shown bottom-right)
 voronoi(30, 0.5, 0.2).add(osc(60, 0.05, 1.3).rotate(0.4), 0.5).modulate(noise(2, 0.1), 0.1).out(o3)
