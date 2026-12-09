@@ -5,7 +5,7 @@
 //           16 sweep · 17 fan   (sweep and fan pivot on cx, cy: put it on an edge or corner)
 //   o0 a heart iris · o1 a keyhole with a 16-level Toaster soft edge
 //   o2 a single sweep from the top-left corner · o3 the raw heart pattern, posterized into contours
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

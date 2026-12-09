@@ -4,7 +4,7 @@
 //   o0 a bar wipe (gradient) · o1 an iris opening from the centre (shape, inverted)
 //   o2 an organic wipe from noise, quantised to the Toaster's 16 levels · o3 a luma wipe:
 //      B arrives in the order of its own brightness
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

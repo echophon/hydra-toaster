@@ -5,7 +5,7 @@
 //   o2 strobe freeze of a mirrored, kaleided picture (the CVI live look). The effects go on the live
 //      input: anything after .blend() would also re-process the held frame every frame, and never freeze
 //   o3 beat: a freeze on each rising bass edge (needs audio: a.fft); falls back to every 45 frames
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { glide, gate } = hydraToaster
 const live = () => osc(15, 0.1, 1.3).rotate(() => time * 0.3).add(shape(3, 0.3, 0.01).scrollX(() => 0.3 * Math.sin(time * 2)))

@@ -3,7 +3,7 @@
 //   bg.layer(pic.persp(...P).mask(perspMatte(...P)))     side 0 front · 1 back · 2 both
 //   o0 a tumble about y · o1 a flip that shows a second source on the back
 //   o2 a fly-in: spinning while scaling up from nothing · o3 the Toaster look: pixelate(184, 240)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)

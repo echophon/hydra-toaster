@@ -3,7 +3,7 @@
 //   o1 .scale() then .mirror(): mirrored on screen (the axis stays put)
 //   o2 the CVI look: mirror + kaleid + pixelate + posterize
 //   o3 feedback: src(o3) mirrored, zoomed and faded, with a shape added: symmetric growth
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const scene = () => osc(12, 0.05, 1.3).modulate(noise(2, 0.1), 0.3).add(shape(3, 0.2, 0.01).scrollX(0.15), 0.6)
 const z = () => 1 + 0.5 * Math.sin(time * 0.4)

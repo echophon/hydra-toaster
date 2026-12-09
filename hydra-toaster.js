@@ -77,6 +77,28 @@
  *       over the chain bg. spin turns it about its vertical axis, tilt towards the viewer
  *       (radians); light 0 flat → 1 fully shaded from the upper left; rep wraps it rep times
  *       around. The picture's centre faces the viewer at spin 0.
+ *   wrapSurface(tex, bg, shape, size, amt, rx, ry, rz, phase, rep, light, dist)  src
+ *       More Mirage shapes, ray-cast per pixel (each pixel steps along its ray to the surface),
+ *       so the near side hides the far side as the Mirage's Z-buffer did:
+ *         shape 0 cylinder (radius size, half-height amt) · 1 cone (apex up) · 2 torus (ring
+ *         radius size, tube radius amt) · 3 spiky sphere (spike height amt) · 4 waving sheet
+ *         (half-height size, wave height amt, rep waves across)
+ *       rx, ry, rz turn the shape (radians, as persp); phase slides the texture round it (on the
+ *       sheet: moves the wave); rep wraps it rep times around; light 0 flat → 1 shaded; dist =
+ *       camera distance in screen heights (smaller = stronger perspective). Sizes in screen
+ *       heights. Cost: up to 80 distance steps a pixel inside the shape's bounding sphere.
+ *   composite(tex, cycles, mode, smear, lines, crawl, tint, sat)  src
+ *       NTSC composite round trip: tex encoded as Y + I cos θ + Q sin θ at 4 × subcarrier (the
+ *       Toaster's sampling) and decoded again as a TV does, with its artefacts:
+ *         cycles  subcarrier cycles across the width (190 ≈ the real ratio)
+ *         mode    0 notch: soft luma, rainbow cross-colour on fine detail · 1 raw: sharp luma,
+ *                 a dot pattern over saturated colour · 2 comb (one line): sharp and clean,
+ *                 dots only on horizontal colour edges
+ *         smear   chroma filter length 1, 2 or 3 cycles (colour bleeds past edges)
+ *         lines   scan lines (the subcarrier flips phase each line)
+ *         crawl   1 flips it each frame too, so the dots crawl · 0 holds them still
+ *         tint    decoder hue error (radians: the TV's hue knob) · sat  decoder colour gain
+ *       Reads its neighbours, so it is a src of an output: composite(o0).out(o1). ≤ 20 reads.
  *   slats(tex, bg, t, n, dir, mode)                              src
  *       Segmented moves (Toaster/Videonics/Panasonic squeeze, push, split, blinds): the
  *       picture tex (o0–o3, s0–s3) moves off within n slats, revealing the chain bg.
@@ -180,13 +202,13 @@
  *       source's space; src(s0).scale(z).mirror() mirrors on screen.
  *
  * Load in the editor (served by jsDelivr from a tagged GitHub release):
- *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+ *   await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
  * loadScript resolves even when the URL fails to load, so check that
  * `hydraToaster.version` exists afterwards.
  */
 ;(() => {
   const NAME = 'hydra-toaster'
-  const VERSION = '0.4.0'
+  const VERSION = '0.5.0'
   const fail = (msg) => { throw new Error(`${NAME}: ${msg}`) }
 
   const G = window
@@ -676,6 +698,165 @@
       return mix(bg, vec4(texture2D(tex, vec2(u, v)).rgb * shade, 1.0), edge);`,
   })
 
+  // ─── wrapSurface (Mirage-style analytic shapes) ──────────────────────────
+  // Quantel US 5,103,217 splats each surface point forward and keeps the nearest (a Z-buffer): a
+  // scatter. A fragment shader can only gather, so each pixel casts a ray instead and steps along
+  // it by the shape's distance function (sphere tracing). The first hit is the nearest surface, so
+  // the hidden parts of a torus or a spiky ball drop out as they did behind the Mirage's Z compare.
+  // Camera as persp: eye at the origin, the shape centred at z = dist, rotated R = Rz·Ry·Rx.
+  // Object space: x right, y down, z away from the viewer. All sizes in screen heights.
+  const SURF_SDF = (out, p) => `
+      float ${out};
+      {
+        vec3 sp = ${p};
+        if (shape < 0.5) {                                // cylinder, axis y
+          ${out} = max(length(sp.xz) - rad, abs(sp.y) - hh);
+        } else if (shape < 1.5) {                         // cone, apex up (−y)
+          float cr = rad * (hh + sp.y) / (2.0 * hh);
+          ${out} = max((length(sp.xz) - cr) * coneK, abs(sp.y) - hh);
+        } else if (shape < 2.5) {                         // torus round y
+          ${out} = length(vec2(length(sp.xz) - rad, sp.y)) - hh;
+        } else if (shape < 3.5) {                         // spiky sphere
+          float sl = max(length(sp), 1e-5);
+          float su = atan(sp.x, -sp.z), sv = acos(clamp(sp.y / sl, -1.0, 1.0));
+          float sk = pow(abs(sin(4.0 * su) * sin(4.0 * sv)), 6.0);
+          ${out} = (sl - rad - hh * sk) * 0.45;
+        } else {                                          // waving sheet
+          float sw = hh * sin(6.2831853 * (sp.x / (2.0 * rad * ar) * rep + phase));
+          ${out} = max(abs(sp.z - sw) * 0.5 - 0.002, max(abs(sp.x) - rad * ar, abs(sp.y) - rad));
+        }
+      }`
+  setFunction({
+    name: 'wrapSurface',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'vec4', name: 'bg', default: 0 },
+      { type: 'float', name: 'shape', default: 0 },
+      { type: 'float', name: 'size', default: 0.3 },
+      { type: 'float', name: 'amt', default: 0.3 },
+      { type: 'float', name: 'rx', default: 0.3 },
+      { type: 'float', name: 'ry', default: 0 },
+      { type: 'float', name: 'rz', default: 0 },
+      { type: 'float', name: 'phase', default: 0 },
+      { type: 'float', name: 'rep', default: 1 },
+      { type: 'float', name: 'light', default: 0.6 },
+      { type: 'float', name: 'dist', default: 2 },
+    ],
+    glsl: `
+      float ar = resolution.x / resolution.y, f = max(dist, 0.3);
+      float rad = max(size, 1e-3), hh = max(amt, 1e-3);
+      float coneK = 2.0 * hh / sqrt(4.0 * hh * hh + rad * rad);
+      vec3 dn = normalize(vec3((_st - 0.5) * vec2(ar, 1.0), f));
+      float c1 = cos(rx), s1 = sin(rx), c2 = cos(ry), s2 = sin(ry), c3 = cos(rz), s3 = sin(rz);
+      vec3 U = vec3(c3 * c2, s3 * c2, -s2);
+      vec3 V = vec3(c3 * s2 * s1 - s3 * c1, s3 * s2 * s1 + c3 * c1, c2 * s1);
+      vec3 W = cross(U, V);
+      vec3 C = vec3(0.0, 0.0, f);
+      float B = shape > 3.5 ? rad * sqrt(ar * ar + 1.0) + hh + 0.02 : rad + hh + 0.02;   // bounding sphere
+      float bb = dot(dn, C), disc = bb * bb - dot(C, C) + B * B;
+      if (disc <= 0.0) return bg;
+      float t = max(bb - sqrt(disc), 0.0), t1 = bb + sqrt(disc);
+      float px = 1.5 / (resolution.y * f);              // one pixel's width per unit of ray length
+      float best = 1e9, hit = 0.0;
+      vec3 q = vec3(0.0), qb = vec3(0.0);
+      for (int i = 0; i < 80; i++) {
+        vec3 wp = t * dn - C;
+        q = vec3(dot(U, wp), dot(V, wp), dot(W, wp));` + SURF_SDF('dd', 'q') + `
+        float rel = dd / (t * px);
+        if (rel < best) { best = rel; qb = q; }
+        if (dd < 2e-4 * t) { hit = 1.0; qb = q; break; }
+        t += dd;
+        if (t > t1) break;
+      }
+      float cov = hit > 0.5 ? 1.0 : 1.0 - clamp(best, 0.0, 1.0);    // anti-aliased silhouette
+      if (cov <= 0.0) return bg;
+      vec2 e = vec2(1e-3, -1e-3);` + SURF_SDF('n0', 'qb + e.xyy') + SURF_SDF('n1', 'qb + e.yyx') +
+      SURF_SDF('n2', 'qb + e.yxy') + SURF_SDF('n3', 'qb + e.xxx') + `
+      vec3 no = normalize(e.xyy * n0 + e.yyx * n1 + e.yxy * n2 + e.xxx * n3);
+      vec3 nw = U * no.x + V * no.y + W * no.z;
+      if (dot(nw, dn) > 0.0) nw = -nw;                  // two-sided (the sheet, the cone's inside)
+      float R1 = max(floor(rep), 1.0);
+      float au = atan(qb.x, -qb.z) / 6.2831853 + 0.5;
+      vec2 uv;
+      if (shape < 1.5)      uv = vec2(fract(au * R1 + phase), clamp(qb.y / (2.0 * hh) + 0.5, 0.0, 1.0));
+      else if (shape < 2.5) uv = vec2(fract(au * R1 + phase), fract(atan(qb.y, length(qb.xz) - rad) / 6.2831853 + 0.5));
+      else if (shape < 3.5) uv = vec2(fract(au * R1 + phase), acos(clamp(qb.y / max(length(qb), 1e-5), -1.0, 1.0)) / 3.14159265);
+      else                  uv = vec2(qb.x / (2.0 * rad * ar) + 0.5, qb.y / (2.0 * rad) + 0.5);
+      vec3 L = normalize(vec3(-0.5, -0.6, -0.65));
+      float shade = mix(1.0, 0.2 + 0.9 * max(dot(nw, L), 0.0), clamp(light, 0.0, 1.0));
+      return mix(bg, vec4(texture2D(tex, uv).rgb * shade, 1.0), cov);`,
+  })
+
+  // ─── composite (NTSC composite encode / decode) ──────────────────────────
+  // The Toaster sampled composite video at 4 × the colour subcarrier (research note 04 §A).
+  // Encode: c = Y + I cos θ + Q sin θ, θ = 2π·cycles·x + φ, with φ flipping by π every line (227.5
+  // cycles a line) and every frame (dot crawl). Decode as a TV does: chroma by synchronous
+  // demodulation, averaged over a whole number of cycles (8 taps over 1–3 cycles cancel the 2θ
+  // product exactly); luma by a notch (the average over one cycle), raw, or a one-line comb.
+  // Toaster YIQ matrix (lut2.a).
+  const COMP_C = (out, x, y) => `
+      float ${out};
+      {
+        vec3 cc = texture2D(tex, vec2(${x}, ${y})).rgb;
+        float th = 6.2831853 * cycles * (${x}) + ph + (${y} < yl - 1e-6 ? 3.14159265 : 0.0);
+        ${out} = dot(cc, TY) + dot(cc, TI) * cos(th) + dot(cc, TQ) * sin(th);
+      }`
+  let compTaps = ''
+  for (let k = 0; k < 8; k++) {
+    compTaps += `
+      {
+        float xk = xc + (${(k + 0.5) / 8} - 0.5) * M / cycles;` + COMP_C('ck', 'xk', 'yl') + `
+        if (mode > 1.5) {` + COMP_C('cp', 'xk', 'yp') + `
+          ck = 0.5 * (ck - cp);
+        }
+        float tk = 6.2831853 * cycles * xk + ph + tint;
+        Id += ck * cos(tk); Qd += ck * sin(tk);
+      }`
+  }
+  let lumaTaps = ''
+  for (let k = 0; k < 4; k++) {
+    lumaTaps += `
+        {
+          float xk = xc + (${(k + 0.5) / 4} - 0.5) / cycles;` + COMP_C('lk', 'xk', 'yl') + `
+          Yd += 0.25 * lk;
+        }`
+  }
+  setFunction({
+    name: 'composite',
+    type: 'src',
+    inputs: [
+      { type: 'sampler2D', name: 'tex', default: out0 },
+      { type: 'float', name: 'cycles', default: 190 },
+      { type: 'float', name: 'mode', default: 0 },
+      { type: 'float', name: 'smear', default: 1 },
+      { type: 'float', name: 'lines', default: 240 },
+      { type: 'float', name: 'crawl', default: 1 },
+      { type: 'float', name: 'tint', default: 0 },
+      { type: 'float', name: 'sat', default: 1 },
+    ],
+    glsl: `
+      const vec3 TY = vec3(0.299, 0.587, 0.114), TI = vec3(0.596, -0.275, -0.321), TQ = vec3(0.212, -0.523, 0.311);
+      float nl = max(floor(lines), 2.0);
+      float L = floor(_st.y * nl);
+      float yl = (L + 0.5) / nl, yp = (L - 0.5) / nl;   // this line and the one above
+      float xc = _st.x;
+      float frame = floor(time * 29.97);
+      float ph = 3.14159265 * (mod(L, 2.0) + mod(frame, 2.0) * step(0.5, crawl));
+      float M = clamp(floor(smear + 0.5), 1.0, 3.0);
+      float Id = 0.0, Qd = 0.0, Yd = 0.0;` + compTaps + `
+      Id *= 0.25 * sat; Qd *= 0.25 * sat;
+      if (mode < 0.5) {` + lumaTaps + `
+      } else {` + COMP_C('c0', 'xc', 'yl') + `
+        Yd = c0;
+        if (mode > 1.5) {` + COMP_C('c1', 'xc', 'yp') + `
+          Yd = 0.5 * (c0 + c1);
+        }
+      }
+      vec3 rgb = vec3(Yd + 0.956 * Id + 0.621 * Qd, Yd - 0.272 * Id - 0.647 * Qd, Yd - 1.106 * Id + 1.703 * Qd);
+      return vec4(clamp(rgb, 0.0, 1.0), 1.0);`,
+  })
+
   // ─── recurse (Quantel motion-adaptive recursive framestore) ────────────────
   // US 4,163,249: F_n = K11(Δ)·V_n + K12(Δ)·F_{n−1}, the coefficients shifting with Δ = |V − F|.
   // keep = K12. Each step moves at least 1/255 towards the live picture, so 8-bit outputs still
@@ -930,5 +1111,5 @@
   chroma.tool = tool
 
   G.hydraToaster = { version: VERSION, glide, gate, tbar, counter, chroma }
-  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .cubeFace .lumaLut, wipePattern cellOrder perspMatte cubeMatte wrapSphere slats pageTurn mosaic tileStore, .recurse .keyTrail, hydraToaster.glide/gate/tbar/counter/chroma`)
+  console.log(`${NAME} ${VERSION} loaded: .matte .wipe .nam .mirror .persp .cubeFace .lumaLut, wipePattern cellOrder perspMatte cubeMatte wrapSphere wrapSurface composite slats pageTurn mosaic tileStore, .recurse .keyTrail, hydraToaster.glide/gate/tbar/counter/chroma`)
 })()

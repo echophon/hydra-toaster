@@ -4,7 +4,7 @@
 //   o0 a picture through it, B&W button, the row cycling down (Cycle Down)
 //   o1 the same, Color button: the table's luma slope scales the picture's own colour
 //   o2 Filter mode: each screen row reads its own table row, the table sliding with the row
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { chroma } = hydraToaster
 const NAMES = ['Fire', 'Nuke', 'Gold', 'Hue Bands', 'Fade to Neg', 'Snow Mids']

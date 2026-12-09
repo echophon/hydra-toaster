@@ -7,7 +7,7 @@ Sibling of [hydra-scan](https://github.com/echophon/hydra-scan) (scan-processor,
 ## Use
 
 ```js
-await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 ```
 
 Always load a **tagged** URL. jsDelivr and the browser cache branch URLs, so a branch URL can serve an older file. `loadScript` resolves even when the URL fails, so `hydraToaster.version` tells you what loaded.
@@ -25,6 +25,8 @@ Always load a **tagged** URL. jsDelivr and the browser cache branch URLs, so a b
 | `.cubeFace(face, rx=0, ry=0, rz=0, dist=2, x=0, y=0, s=1, depth=1)` | coord | The Toaster Cube: maps a picture onto one face of a box turned about its centre. Faces 0 front · 1 right · 2 back · 3 left · 4 top · 5 bottom; each is upright and unmirrored seen from outside. `depth` = box depth ÷ width. At rest face 0 fills the screen. |
 | `cubeMatte(face, …same)` | src | White where that face is visible (`face` −1 = the whole silhouette). Front faces never overlap, so layer one keyed chain per face in any order. `ry` 0 → π/2 turns face 1 to the front. |
 | `wrapSphere(tex=o0, bg, radius=.4, spin=0, tilt=0, light=.6, cx=.5, cy=.5, rep=1)` | src | Mirage-style globe: the output wrapped once round a sphere over the chain `bg`, with an anti-aliased rim. `light` 0 flat → 1 shaded; `rep` wraps it several times around. |
+| `wrapSurface(tex=o0, bg, shape=0, size=.3, amt=.3, rx=.3, ry=0, rz=0, phase=0, rep=1, light=.6, dist=2)` | src | More Mirage shapes: 0 cylinder · 1 cone · 2 torus · 3 spiky sphere · 4 waving sheet. Ray-cast per pixel, so the near side hides the far side (the Mirage's Z-buffer, done by gathering). `rx, ry, rz` turn the shape; `phase` slides the texture round it (or moves the sheet's wave); `amt` is the height / tube / spike / wave size. |
+| `composite(tex=o0, cycles=190, mode=0, smear=1, lines=240, crawl=1, tint=0, sat=1)` | src | NTSC composite round trip at the Toaster's 4 × subcarrier sampling. `mode` 0 notch (soft, rainbow cross-colour on fine detail) · 1 raw (sharp, a dot pattern over colour) · 2 comb (clean, dots only on horizontal colour edges). `smear` 1–3 cycles of chroma bleed; `crawl` 1 moves the dots each frame; `tint` and `sat` are the TV's hue and colour knobs. |
 | `slats(tex=o0, bg, t=.5, n=6, dir=0, mode=0)` | src | Segmented moves of an output `tex` over the chain `bg`: mode 0 squeeze · 1 push off · 2 split · 3 squeeze to centre; `dir` 0 horizontal, 1 vertical. |
 | `pageTurn(tex=o0, under, t=.5, angle=.6, radius=.08, back=0)` | src | Page turn on a cylinder over the chain `under`, with a contact shadow. `back` 0 light solid back, 1 the picture through the paper. |
 | `mosaic(tex=o0, nx=32, ny=24, taps=4)` | src | Tile-averaged mosaic: each tile is the mean of `taps × taps` samples (≤ 8). |
@@ -111,6 +113,12 @@ The harness shows the four outputs as quads (o0 top-left, o2 top-right, o1 botto
 | `wrapSphere` | lit spinning globe, tilting double wrap, flat bouncing ball |
 | `wrapSphere-modes` | spin, tilt, radius + light on a grid |
 | `wrapSphere-hydra` | globe trails, a wall of globes, spheres inside spheres, a live texture |
+| `wrapSurface` | a turning cylinder, a tumbling torus, the spiky sphere |
+| `wrapSurface-modes` | the five shapes in turn; tube radius + light; phase, rep and perspective |
+| `wrapSurface-hydra` | a drum inside a drum, the drums on a composite TV, a waving flag with a zooming trail |
+| `composite` | notch, raw and comb decoders on saturated shapes and subcarrier-rate stripes |
+| `composite-modes` | tint, chroma smear, subcarrier cycles |
+| `composite-hydra` | generation loss (a dub of a dub), time-base error, the artefacts alone |
 | `glide-gate` | glided vs raw jumps, strobe freeze, shatter flicker |
 | `glide-gate-modes` | strobe 4, burst 20/40, shatter 1/4, glide rate switching |
 | `glide-gate-hydra` | glided DVE angles, a glided burst as a timed wipe, strobe + mirror, beat freeze |
@@ -164,6 +172,8 @@ From the research shortlist (local only; `research/` is in `.gitignore`):
 19. ✅ `.lumaLut` Color mode from the Open Video Toaster source (four composite samples), band-centre posterize, `blur`, `comp`
 20. ✅ `hydraToaster.chroma` — ChromaF/X presets and table tools from built-ins
 21. ✅ `.keyTrail` — combine: Trail on WHT / BLK
+22. ✅ `wrapSurface` — src: Mirage cylinder, cone, torus, spiky sphere, waving sheet (sphere-traced)
+23. ✅ `composite` — src: NTSC composite encode / decode (notch, raw, comb; dot crawl, cross-colour, smear)
 
 ## License
 

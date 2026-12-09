@@ -4,7 +4,7 @@
 //   o0 Trail on WHT: the bright square paints · o1 Trail on BLK: the dark disc paints
 //   o2 Trail on WHT stepped once per colour frame (every 4 frames), as the card recorded
 //   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { gate } = hydraToaster
 // the live picture: a bright square and a dark disc drifting over a mid-grey field (o3)

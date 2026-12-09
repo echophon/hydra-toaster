@@ -4,7 +4,7 @@
 //        'spin' 372 · 'sheep' 670 (Medium speed, 59.94 fields/s) · or a number of seconds
 //   o0 'wipe': a bar wipe at the Toaster's pace · o2 'cube': the Cube transition
 //   o3 'push': slats pushing o1 off, revealing osc · o1 the picture being pushed
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { tbar } = hydraToaster
 const A = () => osc(20, 0.1, 1.2)

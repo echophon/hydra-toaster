@@ -2,7 +2,7 @@
 //   o1 idx −1: every 4 s the grid freezes for 4 s while the counter keeps going
 //   o2 tiles walked by hand, () => Math.floor(time) % 4: a live tile moving round, no gate
 //   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
 
 const { counter, gate } = hydraToaster
 // the live picture: a turning wheel with a drifting square (o3)
