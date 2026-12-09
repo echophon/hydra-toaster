@@ -3,7 +3,7 @@
 //   T(x, y) = x(1 − y) + (1 − x)y: positive at the top, flat grey mid-way, negative at the bottom
 //   o2 the picture through o1 with the row bouncing: it fades to a negative and back
 //   o3 the live table
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 voronoi(4, 0.3, 0.5).colorama(() => 0.05 * time % 1).out(o3)
 gradient(0).r().mult(gradient(0).g().invert()).add(gradient(0).r().invert().mult(gradient(0).g())).out(o1)

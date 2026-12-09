@@ -4,7 +4,7 @@
 //   o0 the transition: A on the front turns away as B comes in on the right (ry 0 → π/2), shrinking mid-turn
 //   o1 four sources round a spinning box · o2 a tumbling cube with six different sources
 //   o3 a vertical cube flip: the top face (C) rolls down to the front (rx 0 → π/2, depth 1/aspect)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 const bg = () => solid(0.08, 0.08, 0.12)
 // layer one chain per face: front-facing faces never overlap, so the order does not matter

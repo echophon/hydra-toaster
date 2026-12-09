@@ -1,7 +1,7 @@
 // wrapSphere × Hydra — o0 bg is this output's own last frame, faded: the globe leaves trails
 //   o1 the globe, then repeat(3, 3) + scrollX: a drifting wall of globes (equal repeats keep them round) · o2 a flat globe wrapped in its own
 //   last frame (spheres inside spheres) · o3 a live Hydra chain as the texture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.3.0/hydra-toaster.js')
+await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.4.0/hydra-toaster.js')
 
 osc(12, 0.1, 1.5).modulate(noise(3, 0.2), 0.3).out(o3)
 
