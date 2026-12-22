@@ -3,7 +3,7 @@
 //   o1 a cylinder wrapped with its own output: a turning drum inside a drum inside a drum
 //   o2 a waving flag of the live picture, leaving a zooming, fading trail of itself behind it
 //   o3 the live picture
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
 osc(8, 0.03, 1.2).modulate(noise(2, 0.1), 0.3).add(shape(4, 0.25, 0.01).color(1, 1, 1), 0.4).out(o3)
 

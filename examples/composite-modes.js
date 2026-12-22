@@ -4,12 +4,12 @@
 //      cycles, so colour bleeds further past the edges
 //   o2 cycles 100 ↔ 260 in raw mode, crawl off: the dot pattern coarsens and fines, holding still
 //   o3 the source
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
 osc(4, 0.02, 1.5).kaleid(6).rotate(() => time * 0.05).add(shape(60, 0.12, 0.01).color(1, 1, 1)).out(o3)
 
 composite(o3, 190, 0, 1, 240, 1, () => Math.sin(time * 0.4)).out(o0)
-composite(o3, 190, 0, () => 1 + Math.floor(time / 4) % 3, 240, 1, 0, 1.6).out(o1)
+composite(o3, 190, 0, [1, 2, 3].fast(0.5), 240, 1, 0, 1.6).out(o1)
 composite(o3, () => 180 + 80 * Math.sin(time * 0.25), 1, 1, 240, 0).out(o2)
 
 render()

@@ -6,12 +6,14 @@
 //   sharp (adapt must sit above the grain, or the grain itself counts as motion)
 //   o2 a slow average (k 0.97, adapt 0) · o3 live minus o2: only what moves (the patent's
 //   "disappear when stationary"); the square fades out 2 s after it stops
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
-// a shape that moves for 2 s, then stands still for 2 s
-const stopGo = (amp, f) => () => { const u = time / 4, n = Math.floor(u); return amp * Math.sin((n + Math.min(1, (u - n) * 2)) * f) }
-const scene = () => osc(8, 0.02, 0.8).color(0.5, 0.5, 0.6).layer(solid(1, 0.6, 0.3).mask(shape(4, 0.18, 0.01).scrollX(stopGo(0.3, 1.3)).scrollY(stopGo(0.2, 2.1))))
-const grain = () => noise(300, 0).scrollX(() => Math.random()).scrollY(() => Math.random()).color(0.15, 0.15, 0.15)   // new grain every frame
+// The shape moves for 2 s, then stands still for 2 s: a step every 4 s, smoothed over half of it
+const x = [0, 0.29, 0.15, -0.21, -0.27, 0.06, 0.3, 0.1].fast(0.5).smooth(0.5).offset(0.25)
+const y = [0, 0.17, -0.17, 0.01, 0.17, -0.18, 0.01, 0.17].fast(0.5).smooth(0.5).offset(0.25)
+const scene = () => osc(8, 0.02, 0.8).color(0.5, 0.5, 0.6)
+  .layer(solid(1, 0.6, 0.3).mask(shape(4, 0.18, 0.01).scroll(x, y)))
+const grain = () => noise(300, 0).scroll(() => Math.random(), () => Math.random()).color(0.15, 0.15, 0.15)   // new grain every frame
 
 scene().add(grain(), 1).add(solid(-0.07, -0.07, -0.07)).out(o0)
 scene().add(grain(), 1).add(solid(-0.07, -0.07, -0.07)).recurse(src(o1), 0.9, 1.5).out(o1)

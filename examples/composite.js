@@ -5,7 +5,7 @@
 //          1 raw: sharp luma, a crawling dot pattern over every saturated colour
 //          2 comb: sharp and clean, dots hanging only on horizontal colour edges
 //   o0 notch · o1 raw · o2 comb · o3 the source: saturated discs and a patch of fine stripes
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
 // the source (o3): stripes at 185 cycles a width, close to the 190-cycle subcarrier, so they beat
 osc(6.2832 * 185, 0, 0).thresh(0.5, 0).mult(shape(4, 0.35, 0).scale(1, 0.6, 1).scrollY(0.25))
