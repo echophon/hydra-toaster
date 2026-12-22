@@ -3,7 +3,7 @@
 //   wrapSurface(tex, bg, shape, size, amt, rx, ry, rz, phase, rep, light, dist)
 //     shape 0 cylinder · 1 cone · 2 torus · 3 spiky sphere · 4 waving sheet
 //   o0 a cylinder turning slowly · o1 a torus tumbling · o2 the spiky sphere (the Mirage demo)
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
 // the texture (o3): diamond bands with a bright square, so the wrap is easy to follow
 osc(30, 0.02, 1).kaleid(4).add(shape(4, 0.3).color(1, 1, 1), 0.3).out(o3)

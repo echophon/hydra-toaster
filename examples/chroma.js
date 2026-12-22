@@ -1,23 +1,24 @@
-// chroma — ChromaF/X tables built from Hydra built-ins, read with .lumaLut.
-//   hydraToaster.chroma(name, { authentic })   → a table chain: x = level, y = row
-//   o3 the table, one preset every 6 s: Fire · Nuke · Gold · Hue Bands · Fade to Neg · Snow Mids
-//   o0 a picture through it, B&W button, the row cycling down (Cycle Down)
-//   o1 the same, Color button: the table's luma slope scales the picture's own colour
-//   o2 Filter mode: each screen row reads its own table row, the table sliding with the row
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
-
+// chroma — recolour a picture by its brightness, through a table (the Toaster's ChromaF/X).
+//   chroma(name) makes the table: dark to bright runs left to right, and each row is a variation
+//   .lumaLut(table, row, filter, poster, bw) reads it; animate row to cycle the colours
+//   o0 the table's colours · o1 bw 0: the table bends the picture's own colours
+//   o2 filter 1: each line of the screen reads its own row · o3 the table
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 const { chroma } = hydraToaster
-const NAMES = ['Fire', 'Nuke', 'Gold', 'Hue Bands', 'Fade to Neg', 'Snow Mids']
-// rebuilt only when the name changes (a fresh chain each time: Hydra chains are mutable)
-let shown = -1
-const showTable = () => { const i = Math.floor(time / 6) % NAMES.length; if (i !== shown) { shown = i; chroma(NAMES[i]).out(o3) } }
-showTable()
-update = showTable
-const pic = () => osc(4, 0.05, 0).kaleid(5).modulate(noise(2, 0.1), 0.2).mult(shape(100, 0.6, 0.4))
-const colour = () => shape(100, 0.3, 0.01).color(1, 0.4, 0.2).add(shape(4, 0.5, 0.01).rotate(() => time * 0.05).color(0.2, 0.5, 1), 0.7).add(gradient(0).g().color(0.3, 0.3, 0.3))
 
-pic().lumaLut(o3, () => (time * 0.1) % 1).out(o0)
-colour().lumaLut(o3, () => (time * 0.1) % 1, 0, 0, 0).out(o1)
-pic().lumaLut(o3, () => (time * 0.1) % 1, 1).out(o2)
+// try 'Nuke', 'Gold', 'Hue Bands', 'Fade to Neg', 'Snow Mids' … (all the names: chroma.list)
+chroma('Fire').out(o3)
+
+osc(4, 0.05).kaleid(5).modulate(noise(2, 0.1), 0.2)
+  .lumaLut(o3, () => time * 0.1 % 1)
+  .out(o0)
+
+osc(6, 0.05, 1.2).rotate(0.5).modulate(noise(2, 0.1), 0.2)
+  .lumaLut(o3, () => time * 0.1 % 1, 0, 0, 0)
+  .out(o1)
+
+osc(4, 0.05).kaleid(5).modulate(noise(2, 0.1), 0.2)
+  .lumaLut(o3, () => time * 0.1 % 1, 1)
+  .out(o2)
 
 render()

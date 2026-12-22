@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>hydra-toaster dev</title>
+<link rel="stylesheet" href="https://unpkg.com/codemirror@5.65.18/lib/codemirror.css">
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #ddd; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
   canvas#hydra { position: fixed; inset: 0; width: 100vw; height: 100vh; }
@@ -10,9 +11,21 @@
   #bar a { color: #ddd; text-decoration: none; padding: 3px 8px; border: 1px solid #444; border-radius: 4px; }
   #bar a.on { background: #ddd; color: #000; }
   #bar .sp { flex: 1; }
+  #bar select { background: #000; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 3px 6px; font: inherit; }
   #bar button { background: none; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 3px 8px; font: inherit; cursor: pointer; }
-  #code { position: fixed; left: 8px; bottom: 8px; max-width: 46vw; max-height: 70vh; overflow: auto; margin: 0; padding: 8px 10px; background: rgba(0,0,0,.7); white-space: pre-wrap; z-index: 2; }
+  #bar button:disabled { opacity: .4; cursor: default; }
+  #status { color: #fc6; }
+  #code { position: fixed; top: 44px; left: 0; right: 0; bottom: 0; z-index: 1; }
   #code.hidden { display: none; }
+  /* Like the Hydra editor: the sketch runs behind the code, and each piece of text has its own backing */
+  .CodeMirror { height: 100%; background: transparent; color: #eee; font: 14px/1.5 ui-monospace, Menlo, monospace; }
+  .CodeMirror-line > span { background: rgba(0,0,0,.65); padding: 2px 0; }
+  .CodeMirror-cursor { border-left: 2px solid #fff; }
+  .CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: rgba(120,160,255,.45); }
+  .CodeMirror span.ran { background: #eee; color: #000; }
+  .cm-s-default .cm-comment { color: #9ab; } .cm-s-default .cm-keyword { color: #f9a; } .cm-s-default .cm-def { color: #fd8; }
+  .cm-s-default .cm-variable { color: #eee; } .cm-s-default .cm-variable-2 { color: #cdf; } .cm-s-default .cm-property { color: #8df; }
+  .cm-s-default .cm-number { color: #fb7; } .cm-s-default .cm-string { color: #ae8; } .cm-s-default .cm-operator { color: #ccc; }
   #err { position: fixed; right: 8px; bottom: 8px; max-width: 46vw; color: #f66; background: rgba(0,0,0,.8); padding: 8px 10px; white-space: pre-wrap; z-index: 3; }
   #err:empty { display: none; }
 </style>
@@ -20,11 +33,15 @@
 <body>
 <canvas id="hydra"></canvas>
 <div id="bar"></div>
-<pre id="code" class="hidden"></pre>
+<div id="code"></div>
 <div id="err"></div>
 
 <script src="https://unpkg.com/hydra-synth@1.4.0/dist/hydra-synth.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.18/lib/codemirror.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.18/mode/javascript/javascript.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.18/addon/comment/comment.js"></script>
 <script>
+;(() => {   // a scope of its own: a sketch must not see this page's names (Hydra's `update` is one of them)
   const showErr = (e) => { document.getElementById('err').textContent += (e && e.stack || e) + '\n' }
   window.addEventListener('error', (e) => showErr(e.error || e.message))
   window.addEventListener('unhandledrejection', (e) => showErr(e.reason))
@@ -44,25 +61,29 @@
   const params = new URLSearchParams(location.search)
   const current = EXAMPLES.includes(params.get('ex')) ? params.get('ex') : EXAMPLES[0]
 
-  // Nav bar: each example is a full reload so state never leaks between them.
+  // Nav bar: a menu of functions, then links to that function's examples (name, -modes, -hydra …).
+  // Each example is a full reload, so state never leaks between them.
+  const baseOf = (name) => name.replace(/-(modes|hydra)$/, '')
+  const go = (name) => { location.search = '?ex=' + name }
   const bar = document.getElementById('bar')
-  EXAMPLES.forEach((name, i) => {
+  const menu = document.createElement('select')
+  for (const base of new Set(EXAMPLES.map(baseOf))) menu.add(new Option(base, base, false, base === baseOf(current)))
+  menu.onchange = () => go(EXAMPLES.find((name) => baseOf(name) === menu.value))
+  bar.appendChild(menu)
+  EXAMPLES.filter((name) => baseOf(name) === baseOf(current)).forEach((name) => {
     const a = document.createElement('a')
     a.href = '?ex=' + name
-    a.textContent = `${i + 1} ${name}`
+    a.textContent = name
     if (name === current) a.className = 'on'
     bar.appendChild(a)
   })
-  bar.insertAdjacentHTML('beforeend', '<span class="sp"></span><span>←/→ switch · c code</span><button id="tc">code</button>')
-  const codeEl = document.getElementById('code')
-  const toggleCode = () => codeEl.classList.toggle('hidden')
-  document.getElementById('tc').onclick = toggleCode
-  document.addEventListener('keydown', (e) => {
-    const i = EXAMPLES.indexOf(current)
-    if (e.key === 'ArrowRight') location.search = '?ex=' + EXAMPLES[(i + 1) % EXAMPLES.length]
-    if (e.key === 'ArrowLeft') location.search = '?ex=' + EXAMPLES[(i - 1 + EXAMPLES.length) % EXAMPLES.length]
-    if (e.key === 'c') toggleCode()
-  })
+  bar.insertAdjacentHTML('beforeend', `<span>${EXAMPLES.indexOf(current) + 1} / ${EXAMPLES.length}</span><span id="status"></span><span class="sp"></span>
+    <button id="run" title="Run all the code (Ctrl/Cmd+Shift+Enter)">run</button>
+    <button id="restart" title="Reload the page: clears feedback and starts the clock again. Your edits are kept.">restart</button>
+    <button id="save" title="Write your edits to examples/${current}.js (Ctrl/Cmd+S)">save</button>
+    <button id="revert" title="Drop your edits and go back to the saved file">revert</button>
+    <button id="hide" title="Show or hide the code (Ctrl/Cmd+Shift+H)">code</button>`)
+  const el = (id) => document.getElementById(id)
 
   // Editor-like environment
   const canvas = document.getElementById('hydra')
@@ -70,21 +91,149 @@
   canvas.width = window.innerWidth
   canvas.height = window.innerHeight
   window.hydraSynth = new Hydra({ canvas, makeGlobal: true, detectAudio: false, width: canvas.width, height: canvas.height })
-  window.HYDRA_TOASTER_URL = '/hydra-toaster.js?v=' + Date.now()
+  // Sketches load the published library, as in the online editor. Here that means the local file.
+  let library = '/hydra-toaster.js?v=' + Date.now()
   window.loadScript = (url) => new Promise((resolve) => {
     const s = document.createElement('script')
-    s.src = url
+    s.src = /\/hydra-toaster@[^/]+\/hydra-toaster\.js$/.test(url) ? library : url
     s.onload = () => resolve()
     s.onerror = () => { showErr('loadScript failed: ' + url); resolve() }
     document.head.appendChild(s)
   })
 
+  // ── Editor ────────────────────────────────────────────────────────────────
+  // Keys as in the Hydra editor. ←/→ switch examples while the editor isn't focused (Esc leaves it).
+  const editor = CodeMirror(el('code'), {
+    mode: 'javascript', lineWrapping: true, tabSize: 2,
+    extraKeys: {
+      Tab: (cm) => cm.execCommand(cm.somethingSelected() ? 'indentMore' : 'insertSoftTab'),
+      Esc: (cm) => cm.getInputField().blur(),
+    },
+  })
+
+  // Run code. Each run leaves an eval closure made inside its own function, so a line run later still
+  // sees the sketch's constants (const fly = …). The hook shares the first line to keep line numbers.
+  const globalEval = eval                                 // called by another name, eval runs in the global scope
+  const HOOK = 'window.__evalIn = (__c) => eval(__c); '
+  const run = async (code, from, to, evalIn = window.__evalIn) => {
+    el('err').textContent = ''
+    const mark = editor.markText(from, to, { className: 'ran' })
+    setTimeout(() => mark.clear(), 200)
+    try {
+      await evalIn(`(async () => { ${HOOK}${code}\n})()`)
+    } catch (e) { showErr(e) }
+  }
+  const runAll = () => {
+    const last = editor.lastLine()
+    return run(editor.getValue(), { line: 0, ch: 0 }, { line: last, ch: editor.getLine(last).length }, globalEval)
+  }
+  const runLines = (a, b) => {
+    const from = { line: a, ch: 0 }, to = { line: b, ch: editor.getLine(b).length }
+    return run(editor.getRange(from, to), from, to)
+  }
+  const runLine = () => {
+    if (editor.somethingSelected()) return run(editor.getSelection(), editor.getCursor('from'), editor.getCursor('to'))
+    const { line } = editor.getCursor()
+    return runLines(line, line)
+  }
+  const runBlock = () => {                                // the lines around the cursor, up to blank lines
+    let a = editor.getCursor().line, b = a
+    if (!editor.getLine(a).trim()) return
+    while (a > 0 && editor.getLine(a - 1).trim()) a--
+    while (b < editor.lastLine() && editor.getLine(b + 1).trim()) b++
+    return runLines(a, b)
+  }
+
+  // Edits are kept as a draft in this browser until they are saved or reverted, so switching examples
+  // or reloading never loses them.
+  const file = `/examples/${current}.js`, draftKey = 'draft:' + current
+  const fetchFile = async () => (await fetch(file, { cache: 'no-store' })).text()
+  let saved = ''                                          // the file as last read from or written to disk
+  let stale = false                                       // the file changed on disk under unsaved edits
+  const edited = () => editor.getValue() !== saved
+  const update = () => {
+    if (edited()) localStorage.setItem(draftKey, JSON.stringify({ saved, text: editor.getValue() }))
+    else { localStorage.removeItem(draftKey); stale = false }
+    el('status').textContent = !edited() ? '' : stale ? 'edited · the file also changed on disk' : 'edited'
+    el('save').disabled = el('revert').disabled = !edited()
+  }
+  const save = async () => {
+    if (!edited()) return
+    if (stale && !confirm(`${current}.js changed on disk since you started editing. Overwrite it?`)) return
+    const text = editor.getValue()
+    try {
+      const res = await fetch(file, { method: 'PUT', body: text })
+      if (!res.ok) throw new Error(`save failed: ${res.status} ${await res.text()}`)
+      saved = text
+      stale = false
+      update()
+    } catch (e) { showErr(e) }
+  }
+  const revert = async () => {
+    saved = await fetchFile()
+    editor.setValue(saved)
+    update()
+    runAll()
+  }
+
+  const showCode = (on) => {
+    el('code').classList.toggle('hidden', !on)
+    localStorage.setItem('code', on ? 'on' : 'off')
+    if (on) editor.refresh()
+  }
+  const toggleCode = () => showCode(el('code').classList.contains('hidden'))
+  el('run').onclick = runAll
+  el('restart').onclick = () => location.reload()
+  el('save').onclick = save
+  el('revert').onclick = revert
+  el('hide').onclick = toggleCode
+
+  document.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase()
+    const act = key === 'enter' && mod && e.shiftKey ? runAll
+      : key === 'enter' && mod ? runLine
+      : key === 'enter' && e.altKey ? runBlock
+      : key === 's' && mod && !e.shiftKey ? save
+      : key === 'h' && mod && e.shiftKey ? toggleCode
+      : key === '/' && mod ? () => editor.toggleComment()
+      : null
+    if (act) { e.preventDefault(); e.stopPropagation(); act(); return }
+    if (mod || e.altKey || editor.hasFocus() || e.target === menu) return   // the menu uses the arrow keys itself
+    const i = EXAMPLES.indexOf(current)
+    if (e.key === 'ArrowRight') go(EXAMPLES[(i + 1) % EXAMPLES.length])
+    if (e.key === 'ArrowLeft') go(EXAMPLES[(i - 1 + EXAMPLES.length) % EXAMPLES.length])
+    if (key === 'c') toggleCode()
+  }, true)
+
+  // Files changed outside this page: run the sketch again with the new library, or load the new sketch
+  // (unless there are unsaved edits, which are never overwritten).
+  new EventSource('/events').onmessage = async ({ data }) => {
+    if (data === '/hydra-toaster.js') {
+      library = '/hydra-toaster.js?v=' + Date.now()
+      runAll()
+    } else if (data === file) {
+      const text = await fetchFile()
+      if (text === saved) return                          // our own save
+      if (edited()) { stale = true; update(); return }
+      saved = text
+      editor.setValue(text)
+      update()
+      runAll()
+    }
+  }
+
   ;(async () => {
-    const code = await (await fetch(`/examples/${current}.js`, { cache: 'no-store' })).text()
-    codeEl.textContent = code
-    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
-    await new AsyncFunction(code)()
+    saved = await fetchFile()
+    const draft = JSON.parse(localStorage.getItem(draftKey) || 'null')
+    if (draft) stale = draft.saved !== saved
+    editor.setValue(draft ? draft.text : saved)
+    editor.clearHistory()
+    editor.on('change', update)
+    update()
+    showCode(localStorage.getItem('code') !== 'off')
+    await runAll()
   })().catch(showErr)
+})()
 </script>
 </body>
 </html>

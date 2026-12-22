@@ -5,17 +5,16 @@
 //           16 sweep · 17 fan   (sweep and fan pivot on cx, cy: put it on an edge or corner)
 //   o0 a heart iris · o1 a keyhole with a 16-level Toaster soft edge
 //   o2 a single sweep from the top-left corner · o3 the raw heart pattern, posterized into contours
-await loadScript(window.HYDRA_TOASTER_URL || 'https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.5.0/hydra-toaster.js')
+await loadScript('https://cdn.jsdelivr.net/gh/echophon/hydra-toaster@v0.6.0/hydra-toaster.js')
 
 const A = () => osc(20, 0.1, 1.2)
 const B = () => voronoi(5, 0.3, 0.3).color(1, 0.6, 0.3)
-const tri = (u) => 1 - Math.abs(1 - 2 * (u % 1))
 // t: 0 → 1 → 0 over 8 s, held briefly at each end
-const t = (rate = 8, ph = 0) => () => Math.min(1, Math.max(0, 1.2 * tri(time / rate + ph) - 0.1))
+const t = [0, 1].fast(0.5).smooth(0.8)
 
-A().layer(B().matte(wipePattern(12), t(), 0.01)).out(o0)
-A().layer(B().matte(wipePattern(13), t(), 0.15, 0, 16)).out(o1)
-A().layer(B().matte(wipePattern(16, 0, 1, 0, 0), t(), 0.01)).out(o2)
+A().layer(B().matte(wipePattern(12), t, 0.01)).out(o0)
+A().layer(B().matte(wipePattern(13), t, 0.15, 0, 16)).out(o1)
+A().layer(B().matte(wipePattern(16, 0, 1, 0, 0), t, 0.01)).out(o2)
 wipePattern(12).posterize(10, 1).color(1, 0.6, 0.3).out(o3)
 
 render()
